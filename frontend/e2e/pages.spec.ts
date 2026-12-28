@@ -56,7 +56,7 @@ test("Bedienelemente sind auf dem Smartphone mindestens 44 px hoch", async ({ pa
   await page.setViewportSize({ width: 360, height: 740 });
   await mockApi(page, reviewer);
   await page.goto("/app/links");
-  await expect(page.getByRole("button", { name: "Prüfen example[.]org" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Prüfen example.org" }).first()).toBeVisible();
   const small = await page.evaluate(() =>
     [
       ...document.querySelectorAll<HTMLElement>(

@@ -1,6 +1,6 @@
 # Installation und Betrieb
 
-Entwicklungsstand 0.4.3, **nicht für den Produktivbetrieb freigegeben**. Bitte auf einer Testmaschine und mit fiktiven Links verwenden. Die Einrichtung in der Oberfläche beschreibt das [Administrationshandbuch](ADMINISTRATION.md).
+Entwicklungsstand 0.4.4, **nicht für den Produktivbetrieb freigegeben**. Bitte auf einer Testmaschine und mit fiktiven Links verwenden. Die Einrichtung in der Oberfläche beschreibt das [Administrationshandbuch](ADMINISTRATION.md).
 
 ## 1. Voraussetzungen
 
@@ -86,7 +86,7 @@ Dann `docker compose up -d` ausführen. Das Backup muss die Keytab lesen können
 
 ```sh
 sh scripts/backup.sh
-sh scripts/restore.sh backups/linkprotect-0.4.3-JJJJMMTTTHHMMSSZ.tar.gpg
+sh scripts/restore.sh backups/linkprotect-0.4.4-JJJJMMTTTHHMMSSZ.tar.gpg
 ```
 
 Beispiel für ein tägliches Backup per Cron, mit Löschung nach 30 Tagen:
@@ -100,7 +100,7 @@ Kopieren Sie die Dateien zusätzlich auf ein anderes System. **Neuer Server:** R
 ## 7. Update
 
 ```sh
-sh scripts/update.sh v0.4.3
+sh scripts/update.sh v0.4.4
 ```
 
 Das Skript sichert zuerst, holt die angegebene Version, baut und migriert. Bei einem Fehler zeigt es die Befehle für den Rückweg.
@@ -179,7 +179,12 @@ pmgsh create /config/ruledb/action/defang --name 'Linkprotect Pilot' --defang-mo
 ```
 
 2. In der Weboberfläche unter „Mail-Filter → Wer-Objekte“ ein Objekt nur mit dem Testpostfach anlegen.
-3. Eine Regel anlegen: Richtung „In“, Empfänger (An) = dieses Objekt, Aktion = „Linkprotect Pilot“, Priorität **höher als die bisherige Defang-Regel**. Erst dann aktivieren.
+3. Eine Regel anlegen: Richtung „In“, Empfänger (An) = dieses Objekt, Aktion = „Linkprotect Pilot“, Priorität **knapp über der bisherigen Defang-Regel**, zum Beispiel 55 bei bisher 50. So laufen Sperrlisten, Virenprüfung und Quarantäne weiterhin zuerst. Erst dann aktivieren.
+4. Kontrollieren, dass die Aktion wirklich zugeordnet ist. Unter der Regel müssen das Testpostfach und `protect links (VAMIREO.linkprotect …)` stehen:
+
+```sh
+pmgdb dump --rules active | grep -A8 'Linkprotect Pilot'
+```
 
 Lautet der Pfad auf Ihrem Gateway anders, zeigt ihn `pmgsh ls /config/ruledb/action`. Speichern Sie die neue Aktion nicht im Bearbeitungsfenster der Weboberfläche, weil es den Modus zurücksetzen könnte.
 

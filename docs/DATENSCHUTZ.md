@@ -1,6 +1,6 @@
 # Datenschutzdokumentation
 
-Beitrag zum Verarbeitungsverzeichnis, technische und organisatorische Maßnahmen (TOM) und Löschkonzept (TA-X06). Stand 0.4.3. Entwurf; Rechtsgrundlage, Fristen und Beteiligung der Mitarbeitervertretung legt der Verantwortliche fest.
+Beitrag zum Verarbeitungsverzeichnis, technische und organisatorische Maßnahmen (TOM) und Löschkonzept (TA-X06). Stand 0.4.4. Entwurf; Rechtsgrundlage, Fristen und Beteiligung der Mitarbeitervertretung legt der Verantwortliche fest.
 
 ## 1. Verarbeitung
 

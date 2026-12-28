@@ -8,10 +8,10 @@ test.beforeEach(async ({ page }) => {
 const token = "a".repeat(48) + "." + "b".repeat(64);
 test("blocked default, review request and cancellation", async ({ page }) => {
   await page.route("**/api/link/status", (route) =>
-    route.fulfill({ json: { domain: "example[.]org", status: "review" } }),
+    route.fulfill({ json: { domain: "example.org", status: "review" } }),
   );
   await page.route("**/api/link/review", (route) =>
-    route.fulfill({ json: { domain: "example[.]org", status: "requested", notify: false } }),
+    route.fulfill({ json: { domain: "example.org", status: "requested", notify: false } }),
   );
   await page.goto("/link#token=" + token);
   await expect(page.getByRole("heading", { name: "Externer Link angehalten" })).toBeVisible();
@@ -31,7 +31,7 @@ test("dark mobile approved link requires explicit confirmation", async ({ page }
   await page.setViewportSize({ width: 360, height: 740 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.route("**/api/link/status", (route) =>
-    route.fulfill({ json: { domain: "example[.]org", status: "approved" } }),
+    route.fulfill({ json: { domain: "example.org", status: "approved" } }),
   );
   await page.goto("/link#token=" + token);
   const button = page.getByRole("button", { name: "Externe Seite öffnen" });

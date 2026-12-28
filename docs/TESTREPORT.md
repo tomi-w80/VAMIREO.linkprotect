@@ -1,4 +1,4 @@
-# Testreport 0.4.3
+# Testreport 0.4.4
 
 28.12.2026. **Entwicklungsstand, keine Produktionsabnahme.** Alle Daten sind fiktiv.
 
@@ -44,6 +44,8 @@ Die Einrichtung des Verzeichnisdienstes wies ein Dienstkonto in der Schreibweise
 
 Der Mailserver ist dort nur über Port 25 ohne Verschlüsselung erreichbar. 0.4.3 ergänzt dafür das interne Relay, geprüft gegen einen lokalen SMTP-Server (Simulation).
 
+Der Pilot am echten Mail-Gateway (PMG 9.1) hat mit einem Postfach begonnen. Laut Rückmeldung führen Links in der Test-E-Mail zum Portal. Alle weiteren Prüfungen des Pilotbetriebs stehen aus. Seit 0.4.4 zeigen Portal und Fachbereich Adressen im Klartext.
+
 ## Durchlauf im echten Stack
 
 Ausgeführt mit Version 0.3.0. Seitdem geändert ist die Registrierung; sie prüft `scripts/test-stack.sh` in der CI.
@@ -72,9 +74,9 @@ Im Durchlauf gefundene und behobene Fehler: Nach einem Update konnte das Backend
 
 - eigene Prüfung am echten Active Directory (nur Rückmeldung zur Anmeldung), echte Windows-Anmeldung an Domänen-PC oder Terminalserver
 - Update einer bestehenden Installation von 0.2.0 auf 0.3.0 mit den Skripten (nur die Datenbankmigration ist geprüft)
-- Erweiterung auf einem laufenden Proxmox Mail Gateway, einschließlich Neustart der Dienste, Weboberfläche und Cluster
+- eigene Prüfung auf einem laufenden Proxmox Mail Gateway (nur erste Rückmeldung aus dem Pilot); Cluster, Portalausfall und Dauerbetrieb dort
 - Darstellung umgeschriebener E-Mails in Outlook, Webmailer und auf dem Smartphone
-- Update einer bestehenden Installation von 0.3.0 oder 0.4.2 auf 0.4.3
+- Update einer bestehenden Installation von 0.3.0 oder 0.4.3 auf 0.4.4
 - gemeinsame Anmeldung über OpenID Connect (noch nicht entwickelt)
 - OWASP ZAP, Prüfung mit Screenreader
 - Installation als App auf echten Android-, iOS- und Windows-Geräten

@@ -182,13 +182,13 @@ def test_queue_delivery_and_preferences(world, server):
     muted = world.user("muted.test", "reviewer", email="stumm@example.org")
     muted.put("/api/me/mail-prefs", {"mail_prefs": {"review_requested": False, "unknown": True}})
     person = world.user("person.test", email="person@example.org")
-    token = world.link()
+    token = world.link("https://ziel.example.net/pfad?private=secret")
     person.post("/api/link/review", {"token": token})
     assert dispatch(world)["sent"] == 1 and dispatch(world)["sent"] == 0
     recipients, content = server.messages[0]
     assert recipients == ["pruefung@example.org"]
     # Mails carry no link data at all.
-    assert "example[.]org" not in content and "secret" not in content
+    assert "ziel.example" not in content and "secret" not in content
     ident = reviewer.get("/api/work/links")["items"][0]["id"]
     reviewer.post(f"/api/work/links/{ident}/decision", {"decision": "deny"})
     dispatch(world)

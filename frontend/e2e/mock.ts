@@ -71,7 +71,7 @@ const page = (items: unknown[], extra = {}) => ({
 const time = "2026-12-28T09:30:00+00:00";
 export const link = {
   id: "c".repeat(48),
-  domain: "example[.]org",
+  domain: "example.org",
   secure: true,
   status: "requested",
   requested_by: ["Testperson"],
@@ -120,7 +120,7 @@ export const API: Record<string, unknown> = {
       {
         id: 1,
         kind: "review_requested",
-        text: "Freigabe angefragt: example[.]org",
+        text: "Freigabe angefragt: example.org",
         target: "/app/links?status=requested",
         created_at: time,
         read: false,
@@ -261,7 +261,7 @@ export const API: Record<string, unknown> = {
   "/api/work/decisions": page([
     {
       id: "e".repeat(64),
-      domain: "example[.]org",
+      domain: "example.org",
       action: "allow",
       note: "",
       decided_by: "Testprüfung",
@@ -272,7 +272,7 @@ export const API: Record<string, unknown> = {
   "/api/work/rules": page([
     {
       host: "bad.example",
-      domain: "bad[.]example",
+      domain: "bad.example",
       action: "deny",
       note: "Sperrliste",
       created_by: "Testprüfung",
@@ -284,8 +284,8 @@ export const API: Record<string, unknown> = {
     totals: { registered: 320, requested: 44, approved: 29, denied: 15, released: 60 },
     series,
     top_domains: [
-      { domain: "example[.]org", count: 40 },
-      { domain: "sehr-lange-beispieldomain-fuer-schmale-anzeigen[.]example", count: 3 },
+      { domain: "example.org", count: 40 },
+      { domain: "sehr-lange-beispieldomain-fuer-schmale-anzeigen.example", count: 3 },
     ],
   },
   "/api/work/audit": audit,

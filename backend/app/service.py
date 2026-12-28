@@ -27,10 +27,6 @@ def sessions(settings):
     return sessionmaker(engine, expire_on_commit=False)
 
 
-def defang(value: str) -> str:
-    return value.replace("https://", "hxxps://").replace("http://", "hxxp://").replace(".", "[.]")
-
-
 def url_hash(settings, url: str) -> str:
     return hmac.new(settings.signing_key, b"url-v1:" + url.encode(), hashlib.sha256).hexdigest()
 
@@ -151,7 +147,7 @@ def review(db, settings, link: Link, user: User | None = None) -> str:
                     settings.public_url,
                     reviewer,
                     "review_requested",
-                    f"Freigabe angefragt: {defang(link.host)}",
+                    f"Freigabe angefragt: {link.host}",
                     "/app/links?status=requested",
                     related=link.id,
                 )
@@ -210,7 +206,7 @@ def decide(db, settings, link: Link, action: str, actor: str | None, *, days: in
             settings.public_url,
             user,
             "review_decided",
-            f"Ihre Anfrage zu {defang(link.host)} wurde {word}.",
+            f"Ihre Anfrage zu {link.host} wurde {word}.",
             "/app/anfragen",
             {"entscheidung": word},
             link.id,
