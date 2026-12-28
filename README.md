@@ -1,6 +1,6 @@
 # VAMIREO.linkprotect
 
-**Entwicklungsstand 0.4.0, nicht produktionsbereit.**
+**Entwicklungsstand 0.4.1, nicht produktionsbereit.**
 
 Selbst gehosteter Schutz für Links in E-Mails von außen. Ein Klick führt zuerst auf ein eigenes Portal. Es zeigt die entschärfte Ziel-Domain und öffnet das Ziel nur, wenn die IT es freigegeben hat. Unbekannte Links bleiben gesperrt. Es gibt keine externen Prüfdienste, und die Anwendung ruft Zielseiten nie selbst auf.
 

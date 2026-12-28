@@ -308,7 +308,9 @@ def router(deps: Deps) -> APIRouter:
                 raise HTTPException(403, "AD-Passwörter werden ausschließlich im AD verwaltet.")
             if not verify_password(user.password_hash, body.current):
                 raise HTTPException(400, "Aktuelles Passwort ist falsch.")
-            violations = policy_violations(body.password, user.username)
+            o = db.get(Organization, 1)
+            names = (o.name, o.short_name, o.website) if o else ()
+            violations = policy_violations(body.password, user.username, (*names, settings.public_url))
             if violations or body.current == body.password:
                 raise HTTPException(400, " ".join(violations) or "Neues Passwort muss sich unterscheiden.")
             user.password_hash = hash_password(body.password)

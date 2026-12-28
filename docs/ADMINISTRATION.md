@@ -104,7 +104,7 @@ Alle Befehle im Installationsverzeichnis ausführen.
 
 ### 6.3 Update
 
-`scripts/update.sh v0.4.0` (mit der gewünschten Version) sichert zuerst, holt dann die Version, baut die Container und aktualisiert die Datenbank. Schlägt etwas fehl, zeigt das Skript die Befehle für den Rückweg.
+`scripts/update.sh v0.4.1` (mit der gewünschten Version) sichert zuerst, holt dann die Version, baut die Container und aktualisiert die Datenbank. Schlägt etwas fehl, zeigt das Skript die Befehle für den Rückweg.
 
 ### 6.4 Notfallzugang
 
@@ -153,6 +153,7 @@ Bei jeder Störung wird entschärft; ein ursprünglicher Link kommt nicht durch.
 | Meldung im Protokoll des Mailfilters | Bedeutung |
 |---|---|
 | `keine Verbindung` | Portal nicht erreichbar, zu langsam oder Zertifikat ungültig |
+| `Antwort 403` | Der HTTPS-Proxy lässt die Adresse des Gateways nicht zu (Installationsanleitung, Abschnitt 3) |
 | `Antwort 401` | `GATEWAY_KEY` stimmt nicht mit `.env` überein |
 | `Konfiguration … nicht lesbar` | `/etc/pmg/linkprotect.json` fehlt oder der Mailfilter darf sie nicht lesen |
 

@@ -133,6 +133,21 @@ def test_forced_change_totp_and_separation(env):
     )
 
 
+def test_new_password_must_not_be_the_organisation_name(env):
+    c, engine, _, _ = env
+    state = login(c, "admin.test")
+    with Session(engine) as db:
+        organization = db.get(Organization, 1) or Organization(id=1)
+        organization.name = "Musterwerk Nord"
+        db.add(organization)
+        db.commit()
+    for weak in ("Musterwerk2026!!", "Linkprotect2026!"):
+        refused = c.post("/api/auth/password", json={"current": START, "password": weak}, headers=headers(state))
+        assert refused.status_code == 400 and "Namen der Organisation" in refused.json()["detail"]
+    accepted = c.post("/api/auth/password", json={"current": START, "password": NEW}, headers=headers(state))
+    assert accepted.status_code == 200
+
+
 def test_reviewer_and_new_user(env):
     c, engine, settings, ids = env
     state = login(c, "review.test")

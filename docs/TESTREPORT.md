@@ -1,4 +1,4 @@
-# Testreport 0.4.0
+# Testreport 0.4.1
 
 28.12.2026. **Entwicklungsstand, keine Produktionsabnahme.** Alle Daten sind fiktiv.
 
@@ -6,7 +6,7 @@
 
 | Prüfung | Ergebnis | Umgebung |
 |---|---|---|
-| Backend, pytest | 104 bestanden | Python 3.12, PostgreSQL 16 lokal |
+| Backend, pytest | 113 bestanden | Python 3.12, PostgreSQL 16 lokal |
 | LDAPS, STARTTLS, Kerberos | zu 0.3.0 lokal 3 bestanden, seitdem in der CI | **Simulation:** Samba-Test-AD im Container |
 | Gateway-Erweiterung, Perl | 325 Prüfungen bestanden | Perl 5.38; **Attrappen** für die Gateway-Module, echter TLS-Testserver |
 | Lint, Format, Typen (Backend und Frontend) | ohne Befund | ruff, mypy, ESLint, TypeScript |
@@ -35,6 +35,8 @@ Ein Testsystem gibt es nicht. Ersatzweise wurde mit dem **Quellcode von pmg-api 
 | 120.000 zufällig zusammengesetzte schädliche HTML-Inhalte, Ergebnis von Chromium gelesen | kein erreichbares fremdes Ziel |
 
 Dabei gefundene und behobene Fehler der Erweiterung: Links in `<style>` innerhalb von SVG blieben erhalten, sehr viele schließende Klammern hielten den Filter auf, ein stummer TLS-Server überschritt die Zeitgrenze, und der Selbsttest scheiterte an der Ladereihenfolge der Gateway-Module.
+
+Zu 0.4.1 geprüft: Das nginx-Beispiel zur Begrenzung von `/api/gateway/` (Installationsanleitung, Abschnitt 3) lässt mit nginx 1.24 nur die eingetragene Adresse zu, auch bei verschleierten Pfaden. Die Gateway-Erweiterung selbst ist gegenüber 0.4.0 unverändert.
 
 ## Durchlauf im echten Stack
 
@@ -66,7 +68,7 @@ Im Durchlauf gefundene und behobene Fehler: Nach einem Update konnte das Backend
 - Update einer bestehenden Installation von 0.2.0 auf 0.3.0 mit den Skripten (nur die Datenbankmigration ist geprüft)
 - Erweiterung auf einem laufenden Proxmox Mail Gateway, einschließlich Neustart der Dienste, Weboberfläche und Cluster
 - Darstellung umgeschriebener E-Mails in Outlook, Webmailer und auf dem Smartphone
-- Update einer bestehenden Installation von 0.3.0 auf 0.4.0
+- Update einer bestehenden Installation von 0.3.0 auf 0.4.1
 - gemeinsame Anmeldung über OpenID Connect (noch nicht entwickelt)
 - OWASP ZAP, Prüfung mit Screenreader
 - Installation als App auf echten Android-, iOS- und Windows-Geräten
