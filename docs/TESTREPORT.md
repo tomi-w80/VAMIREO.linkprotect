@@ -1,4 +1,4 @@
-# Testreport 0.3.0
+# Testreport 0.4.0
 
 28.12.2026. **Entwicklungsstand, keine Produktionsabnahme.** Alle Daten sind fiktiv.
 
@@ -6,8 +6,9 @@
 
 | Prüfung | Ergebnis | Umgebung |
 |---|---|---|
-| Backend, pytest | 103 bestanden | Python 3.12, PostgreSQL 16 lokal |
-| LDAPS, STARTTLS, Kerberos | 3 bestanden | **Simulation:** Samba-Test-AD im Container |
+| Backend, pytest | 104 bestanden | Python 3.12, PostgreSQL 16 lokal |
+| LDAPS, STARTTLS, Kerberos | zu 0.3.0 lokal 3 bestanden, seitdem in der CI | **Simulation:** Samba-Test-AD im Container |
+| Gateway-Erweiterung, Perl | 325 Prüfungen bestanden | Perl 5.38; **Attrappen** für die Gateway-Module, echter TLS-Testserver |
 | Lint, Format, Typen (Backend und Frontend) | ohne Befund | ruff, mypy, ESLint, TypeScript |
 | Abgleich Modell und Migration | keine Abweichung | Alembic |
 | Migration 0004 → 0005 mit fiktiven Altdaten, zurück und erneut | bestanden | Status, Regeln, Rollen und Protokoll bleiben erhalten; PostgreSQL 16 |
@@ -18,7 +19,26 @@
 
 Die GitHub-CI prüft jeden Commit zusätzlich mit PostgreSQL 17, den ausgelieferten Images und Trivy. Maßgeblich ist ihr Ergebnis am jeweiligen Commit.
 
+## Mail-Gateway
+
+Ein Testsystem gibt es nicht. Ersatzweise wurde mit dem **Quellcode von pmg-api 9.1.11** (Proxmox, GitHub) und der auf dem Gateway eingesetzten `Defang.pm` geprüft. Echt waren Mail-Parser, Regelverarbeitung, Disclaimer, API und Regeldatenbank. **Ersetzt** waren die Zustellung an Postfix, die Erkennung von Dateitypen und die Proxmox-Fassung der MIME-Bibliothek.
+
+| Ablauf | Ergebnis |
+|---|---|
+| Installationsskript mit Selbsttest, Entfernen stellt die Datei bytegleich wieder her | bestanden |
+| Neue Modi über die API anlegen, lesen, ändern; falscher Wert wird abgelehnt | bestanden |
+| Pilotregel vor bisheriger Regel, zwei Empfänger: Pilot erhält Portaladressen, die andere Person die bisherige Behandlung | bestanden |
+| Dasselbe ohne erreichbares Portal: Pilot erhält entschärfte Links | bestanden |
+| Bisherige Modi mit und ohne Erweiterung, 3.000 zufällige E-Mails | gleiche Ergebnisse (Prüfsumme) |
+| E-Mail → Erweiterung → TLS → Backend → Status im Portal | bestanden |
+| E-Mail mit 600 Links | 0,27 Sekunden |
+| 120.000 zufällig zusammengesetzte schädliche HTML-Inhalte, Ergebnis von Chromium gelesen | kein erreichbares fremdes Ziel |
+
+Dabei gefundene und behobene Fehler der Erweiterung: Links in `<style>` innerhalb von SVG blieben erhalten, sehr viele schließende Klammern hielten den Filter auf, ein stummer TLS-Server überschritt die Zeitgrenze, und der Selbsttest scheiterte an der Ladereihenfolge der Gateway-Module.
+
 ## Durchlauf im echten Stack
+
+Ausgeführt mit Version 0.3.0. Seitdem geändert ist die Registrierung; sie prüft `scripts/test-stack.sh` in der CI.
 
 Sieben echte Container und Mailpit, Browser gegen das echte Backend. **Einschränkung:** Für den lokalen Bau war die Debian- und Alpine-Paketquelle nicht erreichbar. Verwendet wurde das volle Python-Image ohne Aktualisierung der Systempakete; der übrige Aufbau war gleich.
 
@@ -44,7 +64,9 @@ Im Durchlauf gefundene und behobene Fehler: Nach einem Update konnte das Backend
 
 - echtes Active Directory, echte Windows-Anmeldung an Domänen-PC oder Terminalserver
 - Update einer bestehenden Installation von 0.2.0 auf 0.3.0 mit den Skripten (nur die Datenbankmigration ist geprüft)
-- Umschreiben von E-Mails im Proxmox Mail Gateway (noch nicht entwickelt)
+- Erweiterung auf einem laufenden Proxmox Mail Gateway, einschließlich Neustart der Dienste, Weboberfläche und Cluster
+- Darstellung umgeschriebener E-Mails in Outlook, Webmailer und auf dem Smartphone
+- Update einer bestehenden Installation von 0.3.0 auf 0.4.0
 - gemeinsame Anmeldung über OpenID Connect (noch nicht entwickelt)
 - OWASP ZAP, Prüfung mit Screenreader
 - Installation als App auf echten Android-, iOS- und Windows-Geräten

@@ -1,0 +1,39 @@
+#!/usr/bin/perl
+# Tests the connection to the portal or a saved mail without touching the mail flow.
+#   linkprotect-check                 registers https://example.org/ once
+#   linkprotect-check mail.eml        shows what would happen to this mail
+#   linkprotect-check --mail mail.eml writes the changed mail to standard output
+use strict;
+use warnings;
+use FindBin;
+use lib "$FindBin::RealBin/lib";
+use MIME::Parser;
+use PMG::LinkProtect;
+
+my $write = @ARGV && $ARGV[0] eq '--mail' ? shift @ARGV : undef;
+die "Aufruf: $0 [[--mail] mail.eml]\n" if @ARGV > 1 || ($write && !@ARGV) || grep { /^-/ } @ARGV;
+# A test must not change the pause of the running mail filter, nor depend on it.
+$PMG::LinkProtect::DOWN = "/nonexistent/linkprotect-down";
+
+if (!@ARGV) {
+    my $cfg = PMG::LinkProtect::config();
+    my ($links, $error) = PMG::LinkProtect::register($cfg, 'https://example.org/');
+    my ($link) = values %$links;
+    die 'Fehler: ' . ($error // 'Adresse abgelehnt') . ". Links werden entschaerft.\n" if !defined $link;
+    print "Verbindung zum Portal in Ordnung.\n";
+    exit 0;
+}
+
+my $parser = MIME::Parser->new;
+$parser->output_to_core(1);
+$parser->tmp_to_core(1);
+$parser->extract_nested_messages(1);
+$parser->extract_uuencode(0);
+$parser->decode_bodies(0);
+my $entity = $parser->parse_open($ARGV[0]) or die "E-Mail nicht lesbar.\n";
+my $result = PMG::LinkProtect::protect($entity);
+printf STDERR "%d Links zum Portal, %d entschaerft, E-Mail %s.\n",
+    $result->{links}, $result->{inert}, $result->{changed} ? 'veraendert' : 'unveraendert';
+print STDERR "Hinweis: $result->{error}\n" if $result->{error};
+$entity->print(\*STDOUT) if $write;
+exit($result->{error} ? 1 : 0);

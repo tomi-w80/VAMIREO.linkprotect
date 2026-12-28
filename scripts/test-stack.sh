@@ -16,9 +16,9 @@ expect "Portal" 200 "$(code $base/link)"
 expect "Anwendung" 200 "$(code $base/app/sys/benutzer)"
 expect "Service Worker" 200 "$(code $base/app/sw.js)"
 expect "Fachdaten nur nach Anmeldung" 401 "$(code $base/api/work/links)"
-expect "Gateway ohne Schluessel" 401 "$(code -H 'Content-Type: application/json' -d '{"url":"https://example.com/"}' $base/api/gateway/register)"
+expect "Gateway ohne Schluessel" 401 "$(code -H 'Content-Type: application/json' -d '{"urls":["https://example.com/"]}' $base/api/gateway/links)"
 expect "Gateway mit Schluessel" 201 "$(code -H "Authorization: Bearer $(env_value GATEWAY_KEY)" \
-  -H 'Content-Type: application/json' -d '{"url":"https://example.com/"}' $base/api/gateway/register)"
+  -H 'Content-Type: application/json' -d '{"urls":["https://example.com/"]}' $base/api/gateway/links)"
 
 before=$(rows)
 file=$(sh scripts/backup.sh)

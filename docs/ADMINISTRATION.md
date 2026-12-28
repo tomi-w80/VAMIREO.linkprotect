@@ -1,6 +1,6 @@
 # Administrationshandbuch VAMIREO.linkprotect
 
-Entwicklungsstand, nicht für den Produktivbetrieb freigegeben. Die Anbindung an das Proxmox Mail Gateway ist ein Testadapter; siehe Abschnitt 9.
+Entwicklungsstand, nicht für den Produktivbetrieb freigegeben. Die Anbindung an das Proxmox Mail Gateway steht vor dem Pilotbetrieb; siehe Abschnitt 9.
 
 ## 1. Grundsätze
 
@@ -104,7 +104,7 @@ Alle Befehle im Installationsverzeichnis ausführen.
 
 ### 6.3 Update
 
-`scripts/update.sh v0.3.0` (mit der gewünschten Version) sichert zuerst, holt dann die Version, baut die Container und aktualisiert die Datenbank. Schlägt etwas fehl, zeigt das Skript die Befehle für den Rückweg.
+`scripts/update.sh v0.4.0` (mit der gewünschten Version) sichert zuerst, holt dann die Version, baut die Container und aktualisiert die Datenbank. Schlägt etwas fehl, zeigt das Skript die Befehle für den Rückweg.
 
 ### 6.4 Notfallzugang
 
@@ -136,4 +136,29 @@ Einmal je Stunde löscht das System abgelaufene Links samt Anfragen, abgelaufene
 
 ## 9. Proxmox Mail Gateway
 
-Das Verzeichnis `pmg/` enthält einen Testadapter, der einzelne Links registriert. Er verändert **keine** E-Mails. Die bestehende Defang-Regel bleibt in Betrieb, bis das Umschreiben von E-Mails auf einem Testsystem abgenommen ist. Bei jedem Fehler gilt: entschärfen, nie den ursprünglichen Link durchlassen.
+Eine Erweiterung der vorhandenen Aktion „Defang“ ersetzt Links in eingehenden E-Mails durch Portaladressen. Installation, Pilot und Rückweg beschreibt die Installationsanleitung, Abschnitt 9.
+
+### 9.1 Was mit einer E-Mail geschieht
+
+- **Links und sichtbare Adressen** führen zum Portal. Das Ziel steht entschärft daneben, zum Beispiel `hxxps://example[.]org`.
+- **Entfernt** werden Bilder von fremden Servern, Formularziele, Skripte, eingebettete Seiten und automatische Weiterleitungen.
+- **Weitergeleitete E-Mails** im Anhang werden ebenso behandelt.
+- **Nicht zulässige Adressen**, etwa IP-Adressen oder Sonderports, werden entschärft.
+- **Portaladressen in Antworten** bleiben erhalten.
+
+### 9.2 Wenn etwas nicht funktioniert
+
+Bei jeder Störung wird entschärft; ein ursprünglicher Link kommt nicht durch. Nach einem Fehler fragt das Gateway eine Minute lang nicht erneut an, damit E-Mails nicht aufgehalten werden. Bereits entschärfte E-Mails werden nicht nachträglich geschützt.
+
+| Meldung im Protokoll des Mailfilters | Bedeutung |
+|---|---|
+| `keine Verbindung` | Portal nicht erreichbar, zu langsam oder Zertifikat ungültig |
+| `Antwort 401` | `GATEWAY_KEY` stimmt nicht mit `.env` überein |
+| `Konfiguration … nicht lesbar` | `/etc/pmg/linkprotect.json` fehlt oder der Mailfilter darf sie nicht lesen |
+
+### 9.3 Grenzen
+
+- Links in PDF- und Office-Dateien, in Terminen, Archiven, verschlüsselten E-Mails und QR-Codes werden nicht erkannt.
+- Digitale Signaturen (S/MIME, PGP) werden ungültig, sobald in der E-Mail ein Link ersetzt wird.
+- Je E-Mail werden höchstens 1.000 verschiedene Links geschützt, weitere werden entschärft.
+- Die Adresse zum Abbestellen, die manche Mailprogramme aus dem Kopf der E-Mail anzeigen, bleibt unverändert.

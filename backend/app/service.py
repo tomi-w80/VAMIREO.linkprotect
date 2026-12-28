@@ -35,14 +35,14 @@ def url_hash(settings, url: str) -> str:
     return hmac.new(settings.signing_key, b"url-v1:" + url.encode(), hashlib.sha256).hexdigest()
 
 
-def count(db, metric: str) -> None:
+def count(db, metric: str, amount: int = 1) -> None:
     """Daily counter without personal or link data."""
     day = now().astimezone(LOCAL).date()
     insert = pg_insert if db.get_bind().dialect.name == "postgresql" else sqlite_insert
     db.execute(
         insert(DailyStat)
-        .values(day=day, metric=metric, count=1)
-        .on_conflict_do_update(index_elements=["day", "metric"], set_={"count": DailyStat.count + 1})
+        .values(day=day, metric=metric, count=amount)
+        .on_conflict_do_update(index_elements=["day", "metric"], set_={"count": DailyStat.count + amount})
     )
 
 
@@ -74,23 +74,34 @@ def status(db, link: Link) -> str:
     return row.status if row and row.status in STATUSES else "blocked"
 
 
-def register(db, settings, url):
-    url, host = normalize_url(url)
-    identifier = create_id()
-    db.add(
-        Link(
-            id=identifier,
-            host=host,
-            scheme=url.split(":", 1)[0],
-            ciphertext=Fernet(settings.encryption_key).encrypt(url.encode()),
-            url_hash=url_hash(settings, url),
-            expires_at=now() + timedelta(days=settings_store.load(db).link_ttl_days),
-            state="new",
+def register(db, settings, urls: list[str]) -> list[str | None]:
+    """One portal address per link; None where the target is not supported."""
+    expires = now() + timedelta(days=settings_store.load(db).link_ttl_days)
+    result: list[str | None] = []
+    for raw in urls:
+        try:
+            url, host = normalize_url(raw)
+        except ValueError:
+            result.append(None)
+            continue
+        identifier = create_id()
+        db.add(
+            Link(
+                id=identifier,
+                host=host,
+                scheme=url.split(":", 1)[0],
+                ciphertext=Fernet(settings.encryption_key).encrypt(url.encode()),
+                url_hash=url_hash(settings, url),
+                expires_at=expires,
+                state="new",
+            )
         )
-    )
-    count(db, "registered")
+        result.append(portal_url(settings, identifier))
+    registered = sum(link is not None for link in result)
+    if registered:
+        count(db, "registered", registered)
     db.commit()
-    return portal_url(settings, identifier)
+    return result
 
 
 def portal_url(settings, link_id: str) -> str:

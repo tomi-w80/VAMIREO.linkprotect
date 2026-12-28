@@ -1,6 +1,6 @@
 # Datenmodell
 
-Stand 0.3.0, Migration 0005. Alle Zeitpunkte in UTC. Quelle ist `backend/app/models.py`.
+Stand 0.4.0, Migration 0005. Alle Zeitpunkte in UTC. Quelle ist `backend/app/models.py`.
 
 ## Links
 

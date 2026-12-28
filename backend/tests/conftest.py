@@ -82,9 +82,9 @@ class World:
         return Client(self.app)
 
     def link(self, url="https://example.org/login?private=secret") -> str:
-        res = TestClient(self.app).post("/api/gateway/register", json={"url": url}, headers=GATEWAY)
+        res = TestClient(self.app).post("/api/gateway/links", json={"urls": [url]}, headers=GATEWAY)
         assert res.status_code == 201
-        return res.json()["portal_url"].split("#token=")[1]
+        return res.json()["links"][0].split("#token=")[1]
 
     def get(self, model, key):
         with self.db() as db:

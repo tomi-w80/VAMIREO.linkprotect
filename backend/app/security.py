@@ -11,6 +11,9 @@ TOKEN = re.compile(r"([0-9a-f]{48})\.([0-9a-f]{64})")
 FORBIDDEN_SUFFIXES = {"localhost", "local", "internal", "lan", "home", "onion", "invalid", "test"}
 
 
+MAX_URL = 8192  # newsletters use very long tracking links
+
+
 def normalize_host(host: str) -> str:
     host = host.lower()
     labels = host.split(".")
@@ -22,7 +25,7 @@ def normalize_host(host: str) -> str:
 
 
 def normalize_url(value: str) -> tuple[str, str]:
-    if not 1 <= len(value) <= 2048 or any(ord(c) < 33 or ord(c) > 126 or c in '\\<>"`' for c in value):
+    if not 1 <= len(value) <= MAX_URL or any(ord(c) < 33 or ord(c) > 126 or c in '\\<>"`' for c in value):
         raise ValueError("Ungültige URL")
     if re.search(r"%0[ad]", value, re.I):
         raise ValueError("Ungültige URL")

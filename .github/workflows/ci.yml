@@ -42,7 +42,19 @@ jobs:
           alembic downgrade base
       - run: python -m pytest -q
       - run: python -m compileall -q app
-      - run: perl -c ../pmg/register-test.pl
+  gateway:
+    # Same distribution as Proxmox Mail Gateway 9; the gateway modules are stand-ins.
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+      - run: >-
+          apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl perl shellcheck
+          libhtml-parser-perl libio-socket-ssl-perl libmime-tools-perl liburi-perl
+      - run: shellcheck install.sh
+        working-directory: pmg
+      - run: prove -j4 -Ilib -It/stub t
+        working-directory: pmg
   test-ad:
     # Dispose of the synthetic AD after every job; no real directory credentials.
     runs-on: ubuntu-24.04
@@ -139,7 +151,7 @@ jobs:
   publish:
     # Only manually created version tags after approval. No image release on development branches.
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [backend, frontend, images, stack, test-ad]
+    needs: [backend, frontend, gateway, images, stack, test-ad]
     runs-on: ubuntu-24.04
     permissions:
       contents: read

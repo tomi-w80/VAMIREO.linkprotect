@@ -1,6 +1,6 @@
 # Installation und Betrieb
 
-Entwicklungsstand 0.3.0, **nicht für den Produktivbetrieb freigegeben**. Bitte auf einer Testmaschine und mit fiktiven Links verwenden. Die Einrichtung in der Oberfläche beschreibt das [Administrationshandbuch](ADMINISTRATION.md).
+Entwicklungsstand 0.4.0, **nicht für den Produktivbetrieb freigegeben**. Bitte auf einer Testmaschine und mit fiktiven Links verwenden. Die Einrichtung in der Oberfläche beschreibt das [Administrationshandbuch](ADMINISTRATION.md).
 
 ## 1. Voraussetzungen
 
@@ -14,11 +14,10 @@ Entwicklungsstand 0.3.0, **nicht für den Produktivbetrieb freigegeben**. Bitte 
 ```sh
 git clone https://github.com/tomi-w80/VAMIREO.linkprotect.git
 cd VAMIREO.linkprotect
-git checkout claude/nifty-maxwell-22ut4l
 sh scripts/install.sh https://linkprotect.example.org 8490
 ```
 
-Der Zweig ist nur bis zur Übernahme nach `main` nötig. Das Skript
+Das Skript
 
 1. legt `.env` mit zufälligen Schlüsseln an,
 2. legt das Backup-Kennwort `secrets/backup.pass` an,
@@ -76,7 +75,7 @@ Dann `docker compose up -d` ausführen. Das Backup muss die Keytab lesen können
 
 ```sh
 sh scripts/backup.sh
-sh scripts/restore.sh backups/linkprotect-0.3.0-JJJJMMTTTHHMMSSZ.tar.gpg
+sh scripts/restore.sh backups/linkprotect-0.4.0-JJJJMMTTTHHMMSSZ.tar.gpg
 ```
 
 Beispiel für ein tägliches Backup per Cron, mit Löschung nach 30 Tagen:
@@ -90,7 +89,7 @@ Kopieren Sie die Dateien zusätzlich auf ein anderes System. **Neuer Server:** R
 ## 7. Update
 
 ```sh
-sh scripts/update.sh v0.3.0
+sh scripts/update.sh v0.4.0
 ```
 
 Das Skript sichert zuerst, holt die angegebene Version, baut und migriert. Bei einem Fehler zeigt es die Befehle für den Rückweg.
@@ -109,16 +108,96 @@ sh scripts/update.sh
 
 ## 8. Deinstallation
 
-1. PMG-Anbindung abschalten und prüfen, dass wieder die bisherige Defang-Regel greift.
+1. Gateway-Erweiterung entfernen (Abschnitt 9.6) und prüfen, dass wieder die bisherige Defang-Regel greift.
 2. `sh scripts/uninstall.sh` entfernt Container und Images und behält die Daten.
 3. `sh scripts/uninstall.sh --daten` löscht zusätzlich die Datenbank. Danach funktionieren geschützte Links in bereits zugestellten E-Mails nicht mehr.
 
-## 9. Gateway-Registrierung testen
+## 9. Proxmox Mail Gateway anbinden
 
-`pmg/register-test.pl` mit `LinkProtect.pm` nur auf einem **Testsystem** verwenden. Benötigt werden `HTTP::Tiny`, `JSON::PP` und ein TLS-Modul. Legen Sie `/etc/pmg/linkprotect.json` (nur für root lesbar) mit `public_url` und `gateway_key` aus `.env` an.
+Voraussetzung ist ein Proxmox Mail Gateway 9.1, in dem es bereits die eigene Aktion „Defang“ gibt (`PMG::RuleDB::Defang`). Die Erweiterung ergänzt diese Aktion um zwei Modi:
+
+| Modus | Wirkung |
+|---|---|
+| `linkprotect` | Links führen zum Portal. Ist das Portal nicht erreichbar oder die Adresse nicht zulässig, wird der Link entschärft. |
+| `inert` | Alle Links werden entschärft, ohne Verbindung zum Portal. |
+
+Die bisherigen Modi `hxxp` und `redirect` führen weiterhin Ihre ursprüngliche `Defang.pm` aus. **Die Installation allein ändert also keine E-Mail.**
+
+**Stand der Prüfung:** Die Erweiterung wurde mit dem Quellcode von pmg-api 9.1.11 geprüft, nicht auf einem laufenden Gateway. Gehen Sie deshalb in der folgenden Reihenfolge vor, außerhalb der Hauptzeiten und mit einer aktuellen Sicherung des Gateways.
+
+### 9.1 Installieren
+
+Das Gateway muss die Adresse des Portals über HTTPS mit gültigem Zertifikat erreichen. Kopieren Sie das Verzeichnis `pmg` vom Linkprotect-Server auf das Gateway:
 
 ```sh
-printf '%s\n' 'https://example.org/' | perl pmg/register-test.pl /etc/pmg/linkprotect.json
+scp -r pmg root@mailgateway.example.org:/root/linkprotect-pmg
 ```
 
-Die Ausgabe ist die Portaladresse. Ohne Schlüssel oder bei einem TLS- oder API-Fehler gibt es keine Ersatzadresse; der Link muss dann entschärft werden. **Ersetzen Sie die produktive `Defang.pm` nicht.**
+Auf dem Gateway:
+
+```sh
+sh /root/linkprotect-pmg/install.sh
+```
+
+Das Skript lädt die Erweiterung zuerst in einem Prüfverzeichnis mit den Modulen des Gateways. Erst wenn das gelingt, fragt es nach Portaladresse und `GATEWAY_KEY` (steht in `.env` des Linkprotect-Servers), sichert Ihre `Defang.pm` nach `/var/backups/linkprotect` und startet `pmg-smtp-filter`, `pmgdaemon` und `pmgproxy` neu. Während des Neustarts nimmt das Gateway kurz keine E-Mails an; andere Server stellen sie danach erneut zu. Startet ein Dienst nicht, stellt das Skript die ursprüngliche Datei wieder her.
+
+Die Zugangsdaten liegen in `/etc/pmg/linkprotect.json`, lesbar nur für root und den Mailfilter. Bei einer eigenen Zertifizierungsstelle ergänzen Sie dort `"ca_file": "/pfad/zur/ca.pem"`. In einem Cluster wiederholen Sie die Installation auf jedem Knoten.
+
+### 9.2 Ohne Mailverkehr prüfen
+
+Verbindung zum Portal:
+
+```sh
+perl /root/linkprotect-pmg/linkprotect-check
+```
+
+Eine gespeicherte E-Mail (`.eml`) aufbereiten, ohne sie zuzustellen:
+
+```sh
+perl /root/linkprotect-pmg/linkprotect-check --mail /root/beispiel.eml > /root/ergebnis.eml
+```
+
+Öffnen Sie `ergebnis.eml` in Ihrem Mailprogramm. Die Links werden dabei wirklich im Portal registriert.
+
+### 9.3 Pilot mit einem Postfach
+
+1. Aktion anlegen. Die Weboberfläche des Gateways kennt den neuen Modus nicht, deshalb über die Konsole:
+
+```sh
+pmgsh create /config/ruledb/action/defang --name 'Linkprotect Pilot' --defang-mode linkprotect
+```
+
+2. In der Weboberfläche unter „Mail-Filter → Wer-Objekte“ ein Objekt nur mit dem Testpostfach anlegen.
+3. Eine Regel anlegen: Richtung „In“, Empfänger (An) = dieses Objekt, Aktion = „Linkprotect Pilot“, Priorität **höher als die bisherige Defang-Regel**. Erst dann aktivieren.
+
+Lautet der Pfad auf Ihrem Gateway anders, zeigt ihn `pmgsh ls /config/ruledb/action`. Speichern Sie die neue Aktion nicht im Bearbeitungsfenster der Weboberfläche, weil es den Modus zurücksetzen könnte.
+
+Alle anderen Postfächer behandelt weiterhin nur die bisherige Regel. Für das Testpostfach läuft sie danach auch noch, lässt geschützte E-Mails aber unverändert.
+
+### 9.4 Pilot auswerten
+
+```sh
+journalctl -u pmg-smtp-filter | grep linkprotect
+```
+
+Je E-Mail steht dort, wie viele Links geschützt und wie viele entschärft wurden, ohne Adressen. Prüfen Sie mindestens:
+
+- E-Mails in Text und HTML, mit Umlauten, Weiterleitungen und Antworten, Newsletter
+- Darstellung in Outlook, im Webmailer und auf dem Smartphone
+- Portal angehalten (`docker compose stop proxy`): neue E-Mails müssen entschärfte Links enthalten
+
+### 9.5 Ausweiten und abschalten
+
+Nach der Abnahme erweitern Sie das Wer-Objekt schrittweise. **Sofort abschalten** können Sie jederzeit, indem Sie die Pilotregel deaktivieren; danach gilt wieder nur die bisherige Regel.
+
+Für ein Update kopieren Sie das neue Verzeichnis und starten `install.sh` erneut. Nach einem Update von Proxmox prüfen Sie, ob Ihre eigene Defang-Aktion noch vorhanden ist: Proxmox kann die Dateien überschreiben, in denen sie eingetragen ist.
+
+### 9.6 Entfernen
+
+Zuerst alle Regeln und Aktionen mit den Modi `linkprotect` und `inert` löschen oder auf `hxxp` stellen, dann:
+
+```sh
+sh /root/linkprotect-pmg/install.sh --entfernen
+```
+
+Damit ist Ihre ursprüngliche `Defang.pm` wieder aktiv.

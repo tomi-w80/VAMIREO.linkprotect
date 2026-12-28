@@ -9,7 +9,7 @@ from app.deps import SIGNED_IN
 
 OPEN = {
     "/api/health",
-    "/api/gateway/register",  # gateway key
+    "/api/gateway/links",  # gateway key
     "/api/link/status",  # signed reference
     "/api/link/review",
     "/api/link/release",

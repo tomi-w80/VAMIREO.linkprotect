@@ -16,7 +16,9 @@ from .models import User
 
 
 class Registration(BaseModel):
-    url: str = Field(min_length=1, max_length=2048)
+    """All links of one mail. Unsupported ones come back as null and must be defanged by the gateway."""
+
+    urls: list[str] = Field(min_length=1, max_length=200)
 
 
 class TokenInput(BaseModel):
@@ -62,15 +64,12 @@ def create_app(settings: Settings):
             db.execute(text("SELECT 1"))
         return {"status": "ok", "version": version}
 
-    @app.post("/api/gateway/register", status_code=201)
+    @app.post("/api/gateway/links", status_code=201)
     def register(body: Registration, authorization: str = Header(default="")):
         if not hmac.compare_digest(authorization.encode(), ("Bearer " + settings.gateway_key).encode()):
             raise HTTPException(401, "Gateway nicht autorisiert.")
-        try:
-            with db_factory() as db:
-                return {"portal_url": service.register(db, settings, body.url)}
-        except ValueError:
-            raise HTTPException(400, "URL wird nicht unterstützt.") from None
+        with db_factory() as db:
+            return {"links": service.register(db, settings, body.urls)}
 
     def load(db, token, lock=False):
         link = service.resolve(db, settings, token, lock=lock)
