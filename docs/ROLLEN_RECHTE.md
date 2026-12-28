@@ -9,4 +9,6 @@
 
 Neue lokale Konten erhalten keine Rechte. Rechte werden serverseitig kontrolliert, Änderungen widerrufen Sessions; eigene Rolle und Deaktivierung sind gesperrt. Alle lokalen Konten erfordern TOTP und einen initialen Passwortwechsel.
 
-Feste exklusive Rollen sind eine Pilotentscheidung, keine vollständige TA-Implementierung. AD/Kerberos/OIDC, frei definierbare Rollen/Rechtegruppen und Objektberechtigung für Mitarbeitende bleiben offen.
+Feste exklusive Rollen sind eine Pilotentscheidung, keine vollständige TA-Implementierung. Produktive AD-Abnahme, Kerberos/OIDC, frei definierbare Rollen/Rechtegruppen und Objektberechtigung für Mitarbeitende bleiben offen.
+
+AD-Konten werden über objectGUID zugeordnet, besitzen beim Erstlogin keine Rechte und können nur eine fachliche Rolle erhalten. Ein ausdrücklich importiertes Konto kann die fachliche Rolle eines ausgewählten Benutzers kopieren; niemals Sys. Lokale Nicht-Sys-Konten können ausdrücklich auf AD umgestellt werden (dabei werden bisherige lokale Anmeldedaten, MFA, Sitzungen und Rechte entfernt). Kein automatischer Fallback lokaler Konten auf AD.

@@ -62,3 +62,39 @@ test("Reviewer on mobile dark mode has no Sys entries",async({page})=>{
  await expect(page.getByRole("button",{name:"Benutzer",exact:true})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+test("AD settings test and save without exposing the stored password",async({page})=>{
+ const cfg={enabled:false,host:"",security:"ldaps",base_dn:"",bind_dn:"",access_group_dn:"",ca_certificates_pem:"",revision:1,has_bind_password:true};
+ await page.route("**/api/auth/session",r=>r.fulfill({json:auth()}));
+ await page.route("**/api/branding",r=>r.fulfill({json:{name:"Test",has_logo:false}}));
+ await page.route("**/api/sys/users",r=>r.fulfill({json:[admin,reviewer]}));
+ await page.route("**/api/sys/ldap/test",r=>{
+   expect(r.request().postDataJSON().bind_password).toBeNull();
+   return r.fulfill({json:{server:"dc.example.test",tls_version:"TLSv1.3",base_dn_found:true,group_found:true}});
+ });
+ await page.route("**/api/sys/ldap",r=>r.request().method()==="PUT"?r.fulfill({json:{...cfg,...r.request().postDataJSON(),revision:2}}):r.fulfill({json:cfg}));
+ await page.goto("/app");
+ await page.getByRole("button",{name:"AD / LDAP",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Active Directory / LDAP"})).toBeVisible();
+ await expect(page.getByLabel("Bind-Passwort",{exact:true})).toHaveValue("");
+ await page.getByLabel("Domänencontroller (DNS-Name)").fill("dc.example.test");
+ await page.getByLabel("Base-DN",{exact:true}).fill("DC=example,DC=test");
+ await page.getByLabel("Bind-DN (Dienstkonto, nur Leserechte)").fill("CN=service,DC=example,DC=test");
+ await page.getByLabel("Zugangsgruppe (genau ein Gruppen-DN)").fill("CN=Linkprotect,DC=example,DC=test");
+ await page.getByRole("button",{name:"Verbindung testen"}).click();
+ await expect(page.getByRole("status")).toContainText("Verbindung erfolgreich");
+ expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze()).violations).toEqual([]);
+ await page.getByRole("button",{name:"Konfiguration speichern"}).click();
+ await expect(page.getByRole("status")).toContainText("Konfiguration gespeichert");
+});
+
+test("AD reviewer settings cannot change local password",async({page})=>{
+ const ad={...reviewer,source:"ad",mfa:false};
+ await page.route("**/api/auth/session",r=>r.fulfill({json:auth(ad)}));
+ await page.route("**/api/branding",r=>r.fulfill({json:{name:"Test",has_logo:false}}));
+ await page.route("**/api/work/links",r=>r.fulfill({json:[]}));
+ await page.goto("/app");
+ await page.getByRole("button",{name:"Benutzereinstellungen",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"AD-Konto",exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Passwort ändern"})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"AD / LDAP",exact:true})).toHaveCount(0);
+});

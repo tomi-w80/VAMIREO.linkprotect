@@ -148,3 +148,175 @@ def test_session_expiry_and_throttle(env):
     for _ in range(8):
         assert c.post("/api/auth/login",json={"username":"absent.test","password":"bogus"},headers=headers()).status_code==401
     assert c.post("/api/auth/login",json={"username":"absent.test","password":"bogus"},headers=headers()).status_code==429
+
+# AD API tests use fake directory responses, never a real employee or server.
+from app.authn import ldap_config
+from app.authn.directory import DirectoryUser, AuthRejected, RevalidationResult, DirectoryUnavailable
+from app.models import LdapConfig
+from app.authn.sessions import COOKIE
+
+GUID_A="00000000-0000-4000-8000-000000000001"
+GUID_B="00000000-0000-4000-8000-000000000002"
+LDAP_FORM={"enabled":True,"host":"dc.example.test","security":"ldaps","base_dn":"DC=example,DC=test",
+           "bind_dn":"CN=service,DC=example,DC=test","bind_password":"only-fake-bind-secret",
+           "access_group_dn":"CN=Linkprotect,DC=example,DC=test","ca_certificates_pem":"","revision":1}
+
+class FakeDirectory:
+    def __init__(self):
+        self.member=True
+        self.online=True
+        self.calls=[]
+        self.names={"ad.test":GUID_A,"empty.test":GUID_B}
+    def user(self,name):
+        return DirectoryUser("CN="+name+",DC=example,DC=test",self.names[name],name,"Synthetic","Account",None)
+    def authenticate(self,name,password):
+        self.calls.append(name)
+        if not self.online: raise DirectoryUnavailable("directory_unavailable")
+        if name not in self.names or password!="only-fake-directory-password":raise AuthRejected("invalid_credentials")
+        if not self.member: raise AuthRejected("not_in_group")
+        return self.user(name)
+    def lookup(self,name):
+        if not self.online: raise DirectoryUnavailable("directory_unavailable")
+        if name not in self.names: raise AuthRejected("user_not_found")
+        return self.user(name),"ok",self.member
+    def revalidate(self,guid):
+        if not self.online: raise DirectoryUnavailable("directory_unavailable")
+        name=next((k for k,v in self.names.items() if v==guid),None)
+        return RevalidationResult("ok" if self.member and name else "not_in_group",self.user(name) if name else None)
+    def test_connection(self):
+        if not self.online: raise DirectoryUnavailable("group_not_found")
+        return {"server":"dc.example.test","base_dn_found":True,"group_found":True,"tls_version":"TLSv1.3"}
+
+def configure_ad(c,active,engine,settings,monkeypatch):
+    fake=FakeDirectory()
+    monkeypatch.setattr(ldap_config,"directory",lambda *a,**kw:fake)
+    assert c.post("/api/sys/ldap/test",json=LDAP_FORM,headers=headers(active)).json()["group_found"]
+    assert c.get("/api/sys/ldap").json()["enabled"] is False
+    r=c.put("/api/sys/ldap",json=LDAP_FORM,headers=headers(active))
+    assert r.status_code==200,r.text
+    result=r.json()
+    assert result["revision"]==2 and result["has_bind_password"] and "bind_password" not in result
+    with Session(engine) as db:
+        cfg=db.get(LdapConfig,1)
+        assert LDAP_FORM["bind_password"].encode() not in cfg.bind_password_enc
+        assert Fernet(settings.encryption_key).decrypt(cfg.bind_password_enc).endswith(LDAP_FORM["bind_password"].encode())
+    return fake,result
+
+def test_ad_config_and_first_login(env,monkeypatch):
+    c,engine,settings,ids=env
+    assert c.get("/api/sys/ldap").status_code==401
+    admin,_,_=admin_login(c)
+    fake,cfg=configure_ad(c,admin,engine,settings,monkeypatch)
+    assert c.put("/api/sys/ldap",json=LDAP_FORM,headers=headers(admin)).status_code==409
+    wrong={**LDAP_FORM,"revision":2,"host":"https://dc.example.test"}
+    assert c.put("/api/sys/ldap",json=wrong,headers=headers(admin)).status_code==400
+    assert c.put("/api/sys/ldap",json={**LDAP_FORM,"revision":2,"security":"ldap"},headers=headers(admin)).status_code==422
+    fake.online=False
+    test=c.post("/api/sys/ldap/test",json={**LDAP_FORM,"revision":2},headers=headers(admin))
+    assert test.status_code==400 and "Zugangsgruppe" in test.json()["detail"]
+    assert c.get("/api/sys/users").status_code==200
+    fake.online=True
+    with TestClient(create_app(settings),base_url=ORIGIN) as ad:
+        # Local account names must never try directory auth, even if an AD name matches.
+        r=ad.post("/api/auth/login",json={"username":"empty.test","password":"only-fake-directory-password"},headers=headers())
+        assert r.status_code==401 and not fake.calls
+        fake.member=False
+        assert ad.post("/api/auth/login",json={"username":"ad.test","password":"only-fake-directory-password"},headers=headers()).status_code==401
+        fake.member=True
+        state=login(ad,"ad.test","only-fake-directory-password")
+        assert state["stage"]=="active" and state["user"]["source"]=="ad" and state["user"]["role"]=="none"
+        uid=state["user"]["id"]
+        assert ad.get("/api/sys/ldap").status_code==403 and ad.get("/api/work/links").status_code==403
+        assert ad.post("/api/auth/password",json={"current":"fake","password":NEW},headers=headers(state)).status_code==403
+        assert c.put("/api/sys/users/"+uid,json={"role":"sys_admin","active":True},headers=headers(admin)).status_code==400
+        assert c.put("/api/sys/users/"+uid,json={"role":"reviewer","active":True},headers=headers(admin)).status_code==200
+        assert ad.get("/api/auth/session").status_code==401
+        state=login(ad,"ad.test","only-fake-directory-password")
+        assert state["user"]["role"]=="reviewer" and ad.get("/api/work/links").status_code==200
+        assert ad.get("/api/sys/users").status_code==403
+        with Session(engine) as db:
+            user=db.get(User,uid)
+            assert user.directory_id==GUID_A and user.password_hash=="" and user.mfa_secret is None
+            sess=db.scalar(select(UserSession).where(UserSession.user_id==uid))
+            sess.directory_checked_at=now()-timedelta(minutes=16);db.commit()
+            sess.idle_until=now()+timedelta(minutes=12);db.commit()
+            expected_idle=sess.idle_until
+        fake.names={"renamed.test":GUID_A,"empty.test":GUID_B}
+        assert ad.get("/api/auth/session?check=true").json()["user"]["username"]=="renamed.test"
+        with Session(engine) as db:
+            sess=db.scalar(select(UserSession).where(UserSession.user_id==uid))
+            assert sess.idle_until==expected_idle
+
+        with Session(engine) as db:
+            sess=db.scalar(select(UserSession).where(UserSession.user_id==uid))
+            sess.directory_checked_at=now()-timedelta(minutes=16);db.commit()
+        fake.member=False
+        assert ad.get("/api/work/links").status_code==401
+        assert ad.get("/api/auth/session").status_code==401
+    fake.online=False
+    assert c.get("/api/sys/users").status_code==200
+
+def test_ad_import_copy_and_explicit_conversion(env,monkeypatch):
+    c,engine,settings,ids=env
+    admin,_,_=admin_login(c)
+    fake,cfg=configure_ad(c,admin,engine,settings,monkeypatch)
+    imported=c.post("/api/sys/ldap/import",json={"username":"ad.test","copy_from":ids["reviewer"]},headers=headers(admin))
+    assert imported.status_code==201 and imported.json()["role"]=="reviewer"
+    assert c.post("/api/sys/ldap/import",json={"username":"empty.test"},headers=headers(admin)).status_code==409
+    assert c.post("/api/sys/users/"+ids["admin"]+"/convert-ad",json={"confirm_username":"admin.test"},headers=headers(admin)).status_code==403
+    assert c.post("/api/sys/users/"+ids["empty"]+"/convert-ad",json={"confirm_username":"wrong"},headers=headers(admin)).status_code==400
+    converted=c.post("/api/sys/users/"+ids["empty"]+"/convert-ad",json={"confirm_username":"empty.test"},headers=headers(admin))
+    assert converted.status_code==200 and converted.json()["source"]=="ad" and converted.json()["role"]=="none"
+    with Session(engine) as db:
+        u=db.get(User,ids["empty"]);assert u.directory_id==GUID_B and not u.password_hash and not u.mfa_secret
+    with TestClient(create_app(settings),base_url=ORIGIN) as ad:
+        state=login(ad,"ad.test","only-fake-directory-password")
+        assert ad.get("/api/work/links").status_code==200
+        # A config revision change invalidates every AD session even before next timed group check.
+        changed=c.put("/api/sys/ldap",json={**LDAP_FORM,"revision":2,"enabled":False,"bind_password":None},headers=headers(admin))
+        assert changed.status_code==200 and changed.json()["has_bind_password"]
+        assert ad.get("/api/work/links").status_code==401
+    assert c.get("/api/sys/users").status_code==200
+
+def test_ad_unavailable_on_revalidation(env,monkeypatch):
+    c,engine,settings,ids=env
+    admin,_,_=admin_login(c)
+    fake,_=configure_ad(c,admin,engine,settings,monkeypatch)
+    with TestClient(create_app(settings),base_url=ORIGIN) as ad:
+        state=login(ad,"ad.test","only-fake-directory-password")
+        with Session(engine) as db:
+            sess=db.scalar(select(UserSession).where(UserSession.user_id==state["user"]["id"]))
+            sess.directory_checked_at=now()-timedelta(minutes=16);db.commit()
+        fake.online=False
+        assert ad.get("/api/info").status_code==401
+    assert c.get("/api/sys/users").status_code==200
+
+@pytest.mark.skipif(os.getenv("LINKPROTECT_TEST_AD")!="1",reason="Fiktives Samba-Test-AD nicht gestartet.")
+@pytest.mark.parametrize("security",["ldaps","starttls"])
+def test_samba_ad_end_to_end(env,security):
+    from pathlib import Path
+    c,engine,settings,ids=env
+    admin,_,_=admin_login(c)
+    ca=(Path(__file__).resolve().parents[2]/"deploy/test-ad/certs/ca.crt").read_text()
+    form={**LDAP_FORM,"host":"dc.testad.vamireo.test","security":security,
+          "base_dn":"DC=testad,DC=vamireo,DC=test","bind_dn":"CN=svc-linkprotect,OU=Testkonten,DC=testad,DC=vamireo,DC=test",
+          "bind_password":"Only-TestUser-2026!","access_group_dn":"CN=VAMIREO-linkprotect,CN=Users,DC=testad,DC=vamireo,DC=test",
+          "ca_certificates_pem":ca}
+    r=c.post("/api/sys/ldap/test",json=form,headers=headers(admin))
+    assert r.status_code==200,r.text
+    assert r.json()["group_found"] and r.json()["base_dn_found"]
+    assert c.put("/api/sys/ldap",json=form,headers=headers(admin)).status_code==200
+    with TestClient(create_app(settings),base_url=ORIGIN) as directory_client:
+        for name in ("direct.test","nested.test"):
+            result=login(directory_client,name,"Only-TestUser-2026!")
+            assert result["user"]["source"]=="ad" and result["user"]["role"]=="none"
+            assert directory_client.get("/api/sys/ldap").status_code==403
+            with Session(engine) as db:
+                u=db.get(User,result["user"]["id"])
+                assert u.directory_id and u.password_hash==""
+                sess=db.scalar(select(UserSession).where(UserSession.user_id==u.id))
+                sess.directory_checked_at=now()-timedelta(minutes=16);db.commit()
+            assert directory_client.get("/api/auth/session").status_code==200
+            assert directory_client.post("/api/auth/logout",headers=headers(result)).status_code==200
+        for name in ("denied.test","disabled.test"):
+            assert directory_client.post("/api/auth/login",json={"username":name,"password":"Only-TestUser-2026!"},headers=headers()).status_code==401

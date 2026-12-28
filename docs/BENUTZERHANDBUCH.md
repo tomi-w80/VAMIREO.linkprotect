@@ -14,3 +14,8 @@ Ein separates Linkprüfer-Konto zeigt die registrierten Links und deren entschä
 ## Sys
 
 Nur Systemadministratoren erhalten die Sys-Navigation. Unter Organisation lassen sich die Angaben der Organisation und das Logo ändern. Bei fehlgeschlagener Dateiprüfung bleibt das vorherige Logo erhalten. Unter Benutzer können lokale Konten verwaltet und feste Rollen getrennt zugewiesen werden. Die Software-Info, der Changelog und das Handbuch informieren über den Entwicklungsstand. Dark Mode kann in den persönlichen Einstellungen gewählt werden.
+
+
+## AD-Konto
+
+Sofern Sys die Anbindung aktiviert hat, können Mitglieder der zugelassenen AD-Gruppe dasselbe Anmeldeformular mit ihrem gewohnten AD-Benutzernamen und Passwort nutzen. Die erste Anmeldung legt ein Konto ohne Rechte an; fachliche Rechte weist die IT in der Anwendung zu. Das AD-Passwort wird ausschließlich im AD verwaltet. Bei Gruppenausschluss, Sperre oder nicht verifizierbarer Sitzung ist eine erneute Anmeldung erforderlich. Lokale Systemadministratoren melden sich weiterhin unabhängig vom AD mit Passwort und TOTP an.

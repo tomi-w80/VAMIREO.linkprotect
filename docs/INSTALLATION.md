@@ -27,6 +27,25 @@ Der Befehl erzeugt einmalig ein lokales Konto `admin` und zeigt das zufällige S
 
 ClamAV lädt seine Signaturen über ein eigenes Update-Netz. Erst nach erfolgreichem Scan ist ein Logo-Upload möglich. Ist der Scanner noch nicht bereit oder schlägt der Scan fehl, bleibt das vorhandene Logo erhalten. Nur eigene harmlose Testbilder verwenden. Ein tatsächlicher Compose-Lauf mit Scanner muss noch verifiziert werden.
 
+## AD-Anbindung (isolierter Test)
+
+Der Standard-Stack hat für das Backend kein Egress-Netz. Für einen **vertrauenswürdigen** Domänencontroller kann das optionale Compose-Overlay aktiviert werden:
+
+```sh
+docker compose -f compose.yaml -f compose.ldap.yaml up -d --build
+```
+
+Der zusätzliche Bridge-Netzanschluss ermöglicht ausgehende Verbindungen. Am Docker-Host mit der Netzwerk-/Firewall-Konfiguration **auf den internen AD-Server und notwendige DNS-Auflösung begrenzen**. Keine zusätzlichen Ports veröffentlichen; keine Verbindungen zu untrusted Verzeichnissen. Das Overlay wird nur bewusst hinzugefügt.
+
+1. Lokales Sys-Konto behalten und anmelden. Erreichbarkeit und korrekte DNS-Auflösung des Domänencontrollers sicherstellen.
+2. Unter Sys → Anbindungen → AD / LDAP den FQDN eintragen und LDAPS (636) oder STARTTLS (389) wählen.
+3. Base-DN, Bind-DN eines separaten Dienstkontos ausschließlich mit Leserechten und Bind-Passwort eintragen. Das Passwort kann später geändert oder bei deaktivierter Konfiguration gelöscht werden. Optional die vertrauenswürdige eigene CA als PEM eintragen. Die Zertifikats-/Hostnameprüfung ist nicht abschaltbar.
+4. Genau einen Gruppen-DN eintragen, z. B. eine eigens angelegte Gruppe für linkprotect. Verschachtelte AD-Mitgliedschaften werden aufgelöst.
+5. „Verbindung testen“ prüft TLS, Bind, Base-DN und Gruppe ohne Speichern. Danach AD-Anmeldung aktivieren und speichern.
+6. Mit einem fiktiven Testkonto aus der Gruppe anmelden. Das Konto erhält zunächst keine Rechte; Sys weist explizit nur fachliche Rechte zu. Teste auch ein Nichtmitglied, ein gesperrtes Konto, einen falsch ausgestellten Servernamen und die Trennung von lokalem und AD-Zugang. Änderungen der Konfiguration widerrufen alle AD-Sitzungen beim nächsten Zugriff.
+
+Der Test im echten Kunden-AD ist noch ausstehend. Die neue CI nutzt ausschließlich eine fiktive Samba-Domäne; keine echten Verzeichnisdaten oder Passwörter einchecken. Kerberos/SSO wird in diesem Stand noch nicht angeboten.
+
 ## Registrierung testen
 
 Die CLI `pmg/register-test.pl` mit `LinkProtect.pm` auf einem **Testsystem** verwenden. Benötigt HTTP::Tiny, JSON::PP, TLS-Backend und gültige vertrauenswürdige CA. /etc/pmg/linkprotect.json root-lesbar (0600) mit `public_url` und `gateway_key` aus .env anlegen, niemals einchecken. Beispielsweise:

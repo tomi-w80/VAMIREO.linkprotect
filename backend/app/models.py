@@ -42,6 +42,7 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(128))
     role: Mapped[str] = mapped_column(String(24), default="none")
     source: Mapped[str] = mapped_column(String(16), default="local")
+    directory_id: Mapped[str | None] = mapped_column(String(36), unique=True, index=True, nullable=True)
     password_hash: Mapped[str] = mapped_column(Text)
     password_change_required: Mapped[bool] = mapped_column(Boolean, default=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -55,6 +56,8 @@ class UserSession(Base):
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     stage: Mapped[str] = mapped_column(String(24))
+    directory_revision: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    directory_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     pending_mfa: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     idle_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     absolute_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -75,3 +78,16 @@ class Organization(Base):
     email: Mapped[str] = mapped_column(String(200), default="")
     website: Mapped[str] = mapped_column(String(300), default="")
     logo: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+
+class LdapConfig(Base):
+    __tablename__ = "ldap_config"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    host: Mapped[str] = mapped_column(String(253), default="")
+    security: Mapped[str] = mapped_column(String(12), default="ldaps")
+    base_dn: Mapped[str] = mapped_column(String(1024), default="")
+    bind_dn: Mapped[str] = mapped_column(String(1024), default="")
+    bind_password_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    access_group_dn: Mapped[str] = mapped_column(String(1024), default="")
+    ca_certificates_pem: Mapped[str] = mapped_column(Text, default="")
+    revision: Mapped[int] = mapped_column(Integer, default=1)

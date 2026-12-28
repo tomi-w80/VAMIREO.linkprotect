@@ -60,21 +60,21 @@ Stand 28.12.2026 · Phase 0.2.0 (Teilausbau), kein Abnahmenachweis. Die Anforder
 | TA-O04 | Teilweise – SVG serverseitig abgelehnt | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-O05 | Teilweise – originales Produktlogo, Software-Info; vollständig prüfen | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-O06 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-A01 | Teilweise – nur lokale Konten | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-A02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-A03 | Teilweise – neue lokale Konten ohne Rechte | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-A01 | Teilweise – lokale und AD-Konten; echtes AD noch abzunehmen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-A02 | Teilweise – gemeinsames Anmeldeformular und kein Fallback lokaler Konten; SSO offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-A03 | Teilweise – neue Konten ohne Rechte, explizite fachliche Rollenkopie | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-A04 | Teilweise – exklusive Sys-/Fachrollen, Selbständerung gesperrt | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-A05 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-L01 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-L02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-L03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-L04 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-L05 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-L06 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-L07 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-L08 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-L09 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-P01 | Teilweise – nur lokale Sys-Konten, keine AD-Integration | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-A05 | Teilweise – ausdrücklich bestätigte AD-Umstellung, keine stille Übernahme | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-L01 | Teilweise – AD-Anbindung implementiert; echter AD-Abnahmetest offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-L02 | Teilweise – LDAPS/STARTTLS, Pflichtprüfung, eigene CA; lokale TLS-Negativtests grün | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-L03 | Teilweise – ausschließlich read-only LDAP und verschlüsseltes Bind-Passwort; Dienstkonto durch Betreiber | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-L04 | Teilweise – eine Gruppe, nested membership geprüft; Samba-CI folgt | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-L05 | Teilweise – persistente eindeutige objectGUID und Namenskollisionstest | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-L06 | Teilweise – Erstlogin ohne Rechte, Einzelimport und explizite Fachrollenkopie | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-L07 | Teilweise – 15-Minuten-Revalidierung, 60s Poll ohne Idle-Verlängerung, Sperrtests simuliert | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-L08 | Teilweise – lokale Konten unabhängig von AD, Ausfallsimulation grün | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-L09 | Teilweise – Verbindungstest mit sicheren Fehlermeldungen, echte AD-Abnahme offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-P01 | Teilweise – lokale Sys-Konten mit 2FA, AD-Sys-Rolle serverseitig gesperrt | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-P02 | Teilweise – TOTP, zehn Einmal-Recoverycodes, Replay-Test | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-P03 | Teilweise – lokale MFA zwingend, Login-Stufen geprüft | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-P04 | Teilweise – Bootstrap-Skript und erzwungene MFA/Passwortwechsel | 0.2 / TESTREPORT, ARCHITEKTUR |
@@ -194,3 +194,5 @@ Stand 28.12.2026 · Phase 0.2.0 (Teilausbau), kein Abnahmenachweis. Die Anforder
 ## Phase 2 – ergänzender Nachweis, keine vollständige TA-Abnahme
 
 Die weiterhin als offen markierten Einzelanforderungen wurden noch nicht abschließend gegen die zentrale Vorgabe geprüft. Lokale Anmeldung, TOTP und Wiederherstellungscodes, feste Rollen, Sys-Benutzer/Organisation/Audit, Logo, Teile der Shell und Info/Handbuch sind jetzt im Teilausbau implementiert (siehe TESTREPORT). AD/Kerberos/OIDC, SMTP, dynamische Rechte, vollständige Sys-Seiten und alle produktiven Integrations-/Abnahmetests bleiben offen. Keine vollständige TA-Konformitätsbehauptung.
+
+LDAP-Nachtrag: siehe TESTREPORT und INSTALLATION. AD-Client aus der Vorlage übernommen. Kerberos/OIDC, vollständige Sys- und Fachrechte sowie produktive AD-Abnahme bleiben offen.

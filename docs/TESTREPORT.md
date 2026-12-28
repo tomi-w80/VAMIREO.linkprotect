@@ -18,3 +18,13 @@
 Keine realen Mitarbeiter- oder Maildaten verwendet. Bekannte Grenzen siehe Architektur und Anforderungsmatrix. Phase 2 ist nicht abgeschlossen. Ein Pilot-Release 0.1.0 ist kein Produktionsrelease; 0.2.0 bleibt in einem Entwicklungszweig.
 
 CI 0.2.0 (erster Lauf, 52259800400): PostgreSQL-Backend, Frontend und Frontend-Image bestanden, Backend-Image-Scan meldete fünf kritische Befunde in Pillow 12.2.0. Pillow auf die von Trivy genannte korrigierte Version 13.0.0 angehoben; Bilddekodierung auf die erlaubten Formate eingeschränkt. Erneute CI erforderlich.
+
+
+## AD-/LDAP-Teilausbau
+
+- 31 lokale Backend-Tests bestanden; zwei zusätzliche Samba-Integrationstests ohne Testcontainer lokal bewusst übersprungen.
+- Echter lokaler TLS-Handshake mit synthetischen Zertifikaten: gültiges Zertifikat lässt erst danach den Bind zu; falscher Hostname, fremde CA und abgelaufenes Serverzertifikat werden vor dem Bind abgewiesen.
+- Simulierte Directory-Antworten in API-Tests: Gruppenausschluss, Erstlogin, lokale Namenskollision ohne Directory-Fallback, objectGUID-Rename, Sys-Rechte-Sperre, Import/Rollenkopie, bestätigte Umstellung, Konfigurationswiderruf und AD-Ausfall.
+- SQLite-Migrationszyklus 0002 → 0003 → 0002 → 0003 → base erfolgreich; PostgreSQL-CI separat.
+- Neuer verpflichtender CI-Job für echte LDAPS- und STARTTLS-Tests gegen einen synthetischen lokalen Samba-AD-Testcontainer. Ergebnis offen; keine Abnahme im echten AD.
+- Frontend-Build erfolgreich, 2 Vitest-Tests und 7 Playwright-Tests bestanden (Chromium aus npm-Browserpaket, simulierte API-Antworten); AD-Konfigurations-/Verbindungstest-Oberfläche, leerer Passwortwert bei bestehendem Bind-Passwort, AD-Profil ohne lokale Passwortänderung sowie axe in geprüften Zuständen.

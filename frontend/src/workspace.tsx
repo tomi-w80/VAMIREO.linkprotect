@@ -1,6 +1,7 @@
 import {useEffect,useState,type FormEvent,type ReactNode} from "react";
 import {useQuery,useQueryClient} from "@tanstack/react-query";
 import {api,ApiError,fmt,roleNames,type AuthState,type User,type Role,type Org,type RuleRole,type AuditRow,type WorkLink} from "./sysClient";
+import {LdapPage,AdImport} from "./ldapPage";
 import {BrandLogo,useBranding} from "./branding";
 import {Icon,type IconName} from "./components/shell/Icon";
 import {Disclosure} from "./components/shell/Disclosure";
@@ -13,18 +14,19 @@ import "./workspace.css";
 
 const errorText=(e:unknown)=>e instanceof Error?e.message:"Ein Fehler ist aufgetreten.";
 const statusNames:Record<string,string>={review:"Prüfung erforderlich",requested:"Angefragt",approved:"Freigegeben",blocked:"Gesperrt"};
-const eventNames:Record<string,string>={login_failed:"Anmeldung fehlgeschlagen",password_verified:"Passwort geprüft",password_changed:"Passwort geändert",mfa_failed:"2FA fehlgeschlagen",mfa_enrolled:"2FA eingerichtet",login_success:"Anmeldung erfolgreich",logout:"Abmeldung",user_created:"Benutzer angelegt",user_access_changed:"Zugriff geändert",organization_updated:"Organisation geändert",logo_changed:"Logo geändert",logo_reset:"Logo zurückgesetzt",bootstrap_admin:"Erstadministration angelegt"};
-type Page="users"|"roles"|"organization"|"audit"|"links"|"info"|"changelog"|"handbook"|"settings";
+const eventNames:Record<string,string>={login_failed:"Anmeldung fehlgeschlagen",password_verified:"Passwort geprüft",password_changed:"Passwort geändert",mfa_failed:"2FA fehlgeschlagen",mfa_enrolled:"2FA eingerichtet",login_success:"Anmeldung erfolgreich",logout:"Abmeldung",user_created:"Benutzer angelegt",user_access_changed:"Zugriff geändert",organization_updated:"Organisation geändert",logo_changed:"Logo geändert",logo_reset:"Logo zurückgesetzt",bootstrap_admin:"Erstadministration angelegt",ldap_config_updated:"AD-Konfiguration geändert",ldap_test_success:"AD-Verbindung erfolgreich",ldap_test_failed:"AD-Verbindung fehlgeschlagen",ldap_unavailable:"AD nicht verfügbar",ad_user_created:"AD-Konto angelegt",ad_user_imported:"AD-Konto übernommen",ad_user_converted:"Auf AD umgestellt",ad_session_revoked:"AD-Sitzung widerrufen",ad_session_unverified:"AD-Sitzung nicht verifizierbar"};
+type Page="users"|"roles"|"organization"|"audit"|"links"|"info"|"changelog"|"handbook"|"settings"|"ldap";
 type NavEntry={id:Page;label:string;icon:IconName};
 type NavGroup={id:string;label:string;icon:IconName;items:NavEntry[]};
 const sysNav:NavGroup[]=[
  {id:"users",label:"Benutzer und Rechte",icon:"users",items:[{id:"users",label:"Benutzer",icon:"users"},{id:"roles",label:"Rollen und Rechte",icon:"shield"}]},
  {id:"org",label:"Organisation",icon:"home",items:[{id:"organization",label:"Organisation",icon:"home"}]},
+ {id:"connections",label:"Anbindungen",icon:"system",items:[{id:"ldap",label:"AD / LDAP",icon:"system"}]},
  {id:"system",label:"System",icon:"system",items:[{id:"audit",label:"Audit-Protokoll",icon:"shield"}]},
 ];
 const infoNav:NavGroup={id:"info",label:"Info",icon:"info",items:[{id:"info",label:"Software-Info",icon:"info"},{id:"changelog",label:"Changelog",icon:"applications"},{id:"handbook",label:"Handbuch",icon:"applications"}]};
 const workNav:NavGroup[]=[{id:"work",label:"Linkschutz",icon:"shield",items:[{id:"links",label:"Links und Freigaben",icon:"shield"}]}];
-const labels:Record<Page,string>={users:"Benutzer",roles:"Rollen und Rechte",organization:"Organisation",audit:"Audit-Protokoll",links:"Links und Freigaben",info:"Software-Info",changelog:"Changelog",handbook:"Handbuch",settings:"Benutzereinstellungen"};
+const labels:Record<Page,string>={users:"Benutzer",roles:"Rollen und Rechte",organization:"Organisation",audit:"Audit-Protokoll",links:"Links und Freigaben",info:"Software-Info",changelog:"Changelog",handbook:"Handbuch",settings:"Benutzereinstellungen",ldap:"AD / LDAP"};
 const fmtRole=(role:Role)=>roleNames[role]||"Keine Rechte";
 
 export default function Workspace(){
@@ -35,6 +37,16 @@ export default function Workspace(){
  const client=useQueryClient();
  const bootstrap=()=>{setFatal("");api<AuthState>("/api/auth/session").then(setState).catch(e=>{if(!(e instanceof ApiError)||e.status!==401)setFatal(errorText(e));}).finally(()=>setReady(true));};
  useEffect(()=>{bootstrap();const expire=()=>{client.clear();setState(null);setRecovery(null);};window.addEventListener("lp-session-expired",expire);return()=>window.removeEventListener("lp-session-expired",expire);},[]);
+ // AD revalidation poll: server does not extend idle time, and all protected requests check independently.
+ useEffect(()=>{
+   if(state?.stage!=="active"||state.user.source!=="ad")return;
+   let cancelled=false;
+   const check=()=>api<AuthState>("/api/auth/session?check=true").then(next=>{if(!cancelled)setState(next);}).catch(e=>{
+     if(!cancelled&&e instanceof ApiError&&e.status===401){client.clear();setState(null);setRecovery(null);}
+   });
+   const timer=window.setInterval(check,60000);
+   return()=>{cancelled=true;window.clearInterval(timer);};
+ },[state?.user.id,state?.stage,state?.user.source]);
  const change=(x:AuthState)=>{
    if(x.recovery_codes){setRecovery(x.recovery_codes);const {recovery_codes,...rest}=x;setState(rest);}
    else setState(x);
@@ -83,7 +95,7 @@ function AuthPanel({state,onState,onLogout}:{state:AuthState|null;onState:(s:Aut
  }
  return <AuthFrame><div className="auth-icon"><Icon name="shield" size={30}/></div>
   <h1>{stage==="login"?"Anmelden":stage==="password_change"?"Passwort ändern":stage==="mfa_setup"?"Zwei-Faktor einrichten":"Zwei-Faktor bestätigen"}</h1>
-  <p>{stage==="login"?"Melden Sie sich mit Ihrem lokalen Konto an.":stage==="password_change"?"Legen Sie vor der ersten Nutzung ein eigenes Passwort fest.":stage==="mfa_setup"?"Richten Sie eine Authenticator-App ein. Die Anmeldung ist erst danach vollständig.":"Geben Sie einen aktuellen Authenticator- oder einen Wiederherstellungscode ein."}</p>
+  <p>{stage==="login"?"Melden Sie sich mit Ihrem AD- oder lokalen Konto an.":stage==="password_change"?"Legen Sie vor der ersten Nutzung ein eigenes Passwort fest.":stage==="mfa_setup"?"Richten Sie eine Authenticator-App ein. Die Anmeldung ist erst danach vollständig.":"Geben Sie einen aktuellen Authenticator- oder einen Wiederherstellungscode ein."}</p>
   {stage==="mfa_setup"&&!secret?<button disabled={busy} onClick={startSetup}>Einrichtung starten</button>:<form className="form" onSubmit={action}>
    {stage==="login"&&<label>Benutzername<input autoComplete="username" required maxLength={64} value={username} onChange={e=>setUsername(e.target.value)}/></label>}
    {(stage==="login"||stage==="password_change")&&<label>{stage==="login"?"Passwort":"Aktuelles Passwort"}<input type="password" autoComplete="current-password" required maxLength={256} value={password} onChange={e=>setPassword(e.target.value)}/></label>}
@@ -97,9 +109,9 @@ function AuthPanel({state,onState,onLogout}:{state:AuthState|null;onState:(s:Aut
  </AuthFrame>;
 }
 function Authenticated({state,onLogout,onState}:{state:AuthState;onLogout:()=>Promise<void>;onState:(s:AuthState)=>void}){
- const role=state.user.role,sys=role==="sys_admin",review=role==="reviewer";
+ const role=state.user.role,sys=role==="sys_admin"&&state.user.source==="local",review=role==="reviewer";
  const [page,setPage]=useState<Page>(sys?"users":review?"links":"info");
- const [groups,setGroups]=useState<string[]>(sys?["users","org","system","info"]:["work","info"]);
+ const [groups,setGroups]=useState<string[]>(sys?["users","org","connections","system","info"]:["work","info"]);
  const [collapsed,setCollapsed]=useState(false);
  const [drawer,setDrawer]=useState(false);
  const [error,setError]=useState("");
@@ -115,7 +127,7 @@ function Authenticated({state,onLogout,onState}:{state:AuthState;onLogout:()=>Pr
     <button className="icon-btn mobile-menu" aria-label="Navigation öffnen" aria-expanded={drawer} onClick={()=>setDrawer(!drawer)}><Icon name="menu"/></button>
     <button className="brand-home" onClick={()=>selectPage(sys?"users":review?"links":"info")} aria-label="Startseite"><BrandLogo className="brand-thumb"/><span className="brand-name"><b>VAMIREO.linkprotect</b>{org?.name&&<small>{org.name}</small>}</span></button>
     <div className="topbar-actions"><button className="icon-btn" title="Benutzereinstellungen" aria-label="Benutzereinstellungen" onClick={()=>selectPage("settings")}><Icon name="gear"/></button>
-     <Disclosure buttonClass="avatar" buttonLabel="Profilmenü" button={<>{initials||"?"}</>} panelLabel="Profilmenü">{close=><><strong>{state.user.display_name}</strong><small>Lokales Konto · {fmtRole(role)}</small><button className="secondary" onClick={()=>{selectPage("settings");close();}}>Benutzereinstellungen</button><button className="secondary" onClick={()=>{selectPage("info");close();}}>Info und Handbuch</button><button className="secondary" onClick={logout}>Abmelden</button></>}</Disclosure></div>
+     <Disclosure buttonClass="avatar" buttonLabel="Profilmenü" button={<>{initials||"?"}</>} panelLabel="Profilmenü">{close=><><strong>{state.user.display_name}</strong><small>{state.user.source==="ad"?"AD-Konto":"Lokales Konto"} · {fmtRole(role)}</small><button className="secondary" onClick={()=>{selectPage("settings");close();}}>Benutzereinstellungen</button><button className="secondary" onClick={()=>{selectPage("info");close();}}>Info und Handbuch</button><button className="secondary" onClick={logout}>Abmelden</button></>}</Disclosure></div>
   </header>
   {drawer&&<button className="nav-overlay" aria-label="Navigation schließen" onClick={()=>setDrawer(false)}/>}
   <aside className={"app-sidebar "+(drawer?"drawer-open":"")}>
@@ -129,6 +141,7 @@ function Authenticated({state,onLogout,onState}:{state:AuthState;onLogout:()=>Pr
    {page==="users"&&sys&&<Users state={state}/>}
    {page==="roles"&&sys&&<Roles/>}
    {page==="organization"&&sys&&<Organization state={state}/>}
+   {page==="ldap"&&sys&&<LdapPage state={state}/>}
    {page==="audit"&&sys&&<Audit/>}
    {page==="links"&&review&&<Links state={state}/>}
    {page==="info"&&<Info onPage={selectPage}/>}
@@ -143,19 +156,21 @@ function Users({state}:{state:AuthState}){
  const q=useQuery({queryKey:["users"],queryFn:()=>api<User[]>("/api/sys/users")});const client=useQueryClient();
  const [show,setShow]=useState(false);const [username,setUsername]=useState("");const [display,setDisplay]=useState("");const [password,setPassword]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  async function create(e:FormEvent){e.preventDefault();setError("");setBusy(true);try{await api("/api/sys/users","POST",{username,display_name:display,password},state.csrf);setShow(false);setUsername("");setDisplay("");setPassword("");await client.invalidateQueries({queryKey:["users"]});}catch(e){setError(errorText(e));}finally{setBusy(false);}}
- return <><div className="page-toolbar"><p>Lokale Konten verwalten. Neue Konten besitzen zunächst keine Rechte.</p><button onClick={()=>setShow(!show)}>{show?"Schließen":"Benutzer anlegen"}</button></div>
+ return <><div className="page-toolbar"><p>Lokale und AD-Konten verwalten. Neue Konten besitzen zunächst keine Rechte.</p><button onClick={()=>setShow(!show)}>{show?"Schließen":"Benutzer anlegen"}</button></div>
  {show&&<section className="sys-card"><h2>Neuer Benutzer</h2><form className="form grid-form" onSubmit={create}><label>Benutzername<input required minLength={3} maxLength={64} value={username} onChange={e=>setUsername(e.target.value)}/></label><label>Anzeigename<input required maxLength={128} value={display} onChange={e=>setDisplay(e.target.value)}/></label><label>Einmaliges Startpasswort<input type="password" autoComplete="new-password" required minLength={12} maxLength={256} value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy}>Konto anlegen</button></form>{error&&<p role="alert" className="alert">{error}</p>}</section>}
- <section className="sys-card"><h2>Benutzerkonten</h2><ErrorBox error={q.error}/>{q.isPending?<p>Lädt…</p>:<div className="table-scroll"><table><thead><tr><th>Benutzer</th><th>Anmeldeart</th><th>2FA</th><th>Rolle</th><th>Aktiv</th><th>Aktion</th></tr></thead><tbody>{q.data?.map(u=><UserRow key={u.id+u.role+u.active} user={u} state={state} refresh={()=>client.invalidateQueries({queryKey:["users"]})}/>)}</tbody></table>{q.data?.length===0&&<p>Keine Konten vorhanden.</p>}</div>}</section></>;
+ <AdImport state={state} users={q.data||[]} onComplete={()=>client.invalidateQueries({queryKey:["users"]})}/>
+ <section className="sys-card"><h2>Benutzerkonten</h2><ErrorBox error={q.error}/>{q.isPending?<p>Lädt…</p>:<div className="table-scroll"><table><thead><tr><th>Benutzer</th><th>Anmeldeart</th><th>2FA</th><th>Rolle</th><th>Aktiv</th><th>Aktion</th></tr></thead><tbody>{q.data?.map(u=><UserRow key={u.id+u.role+u.active+u.source} user={u} state={state} refresh={()=>client.invalidateQueries({queryKey:["users"]})}/>)}</tbody></table>{q.data?.length===0&&<p>Keine Konten vorhanden.</p>}</div>}</section></>;
 }
 function UserRow({user,state,refresh}:{user:User;state:AuthState;refresh:()=>Promise<unknown>}){
  const [role,setRole]=useState(user.role),[active,setActive]=useState(user.active),[error,setError]=useState(""),[busy,setBusy]=useState(false);
- const self=user.id===state.user.id;
+ const self=user.id===state.user.id;const [confirm,setConfirm]=useState(false);const [confirmName,setConfirmName]=useState("");
+ async function convert(){setBusy(true);setError("");try{await api("/api/sys/users/"+user.id+"/convert-ad","POST",{confirm_username:confirmName},state.csrf);await refresh();}catch(e){setError(errorText(e));}finally{setBusy(false);}}
  async function save(){setBusy(true);setError("");try{await api("/api/sys/users/"+user.id,"PUT",{role,active},state.csrf);await refresh();}catch(e){setError(errorText(e));}finally{setBusy(false);}}
- return <tr><td><strong>{user.display_name}</strong><small>{user.username}</small>{self&&<small>Eigenes Konto</small>}</td><td>{user.source==="local"?"Lokal":"AD"}</td><td>{user.mfa?"Eingerichtet":"Ausstehend"}</td><td><select aria-label={"Rolle für "+user.username} value={role} disabled={self||busy} onChange={e=>setRole(e.target.value as Role)}>{Object.entries(roleNames).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></td><td><input aria-label={"Aktiv: "+user.username} type="checkbox" checked={active} disabled={self||busy} onChange={e=>setActive(e.target.checked)}/></td><td><button className="small" disabled={self||busy||(role===user.role&&active===user.active)} onClick={save}>Speichern</button>{error&&<span role="alert" className="alert">{error}</span>}</td></tr>;
+ return <tr><td><strong>{user.display_name}</strong><small>{user.username}</small>{self&&<small>Eigenes Konto</small>}</td><td>{user.source==="local"?"Lokal":"AD"}</td><td>{user.source==="ad"?"AD":user.mfa?"Eingerichtet":"Ausstehend"}</td><td><select aria-label={"Rolle für "+user.username} value={role} disabled={self||busy} onChange={e=>setRole(e.target.value as Role)}>{Object.entries(roleNames).filter(([v])=>user.source==="local"||v!=="sys_admin").map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></td><td><input aria-label={"Aktiv: "+user.username} type="checkbox" checked={active} disabled={self||busy} onChange={e=>setActive(e.target.checked)}/></td><td><button className="small" disabled={self||busy||(role===user.role&&active===user.active)} onClick={save}>Speichern</button>{!self&&user.source==="local"&&user.role!=="sys_admin"&&<><button className="secondary small" onClick={()=>setConfirm(!confirm)} disabled={busy}>Auf AD umstellen</button>{confirm&&<div className="form"><p>Lokales Passwort, 2FA und bisherige Rechte werden entfernt.</p><label>Benutzername bestätigen<input value={confirmName} onChange={e=>setConfirmName(e.target.value)}/></label><button disabled={busy||confirmName!==user.username} onClick={()=>void convert()}>Umstellung bestätigen</button></div>}</>}{error&&<span role="alert" className="alert">{error}</span>}</td></tr>;
 }
 function Roles(){
  const q=useQuery({queryKey:["roles"],queryFn:()=>api<RuleRole[]>("/api/sys/roles")});
- const permissions:Record<string,string>={"sys.users.read":"Benutzer ansehen","sys.users.write":"Benutzer verwalten","sys.organization.read":"Organisation ansehen","sys.organization.write":"Organisation ändern","sys.audit.read":"Sys-Audit ansehen","link.read":"Links prüfen","link.decide":"Links freigeben oder sperren"};
+ const permissions:Record<string,string>={"sys.users.read":"Benutzer ansehen","sys.users.write":"Benutzer verwalten","sys.organization.read":"Organisation ansehen","sys.organization.write":"Organisation ändern","sys.audit.read":"Sys-Audit ansehen","sys.ldap.read":"AD-Konfiguration ansehen","sys.ldap.write":"AD-Konfiguration verwalten","link.read":"Links prüfen","link.decide":"Links freigeben oder sperren"};
  return <><p>Die integrierten Rollen sind strikt getrennt. Benutzerrechte werden unter Benutzer zugewiesen.</p><ErrorBox error={q.error}/><div className="role-grid">{q.data?.map(r=><section className="sys-card" key={r.id}><h2>{r.label}</h2>{r.permissions.length?<ul>{r.permissions.map(p=><li key={p}>{permissions[p]||p}</li>)}</ul>:<p>Keine fachlichen oder administrativen Rechte.</p>}</section>)}</div></>;
 }
 function Organization({state}:{state:AuthState}){
@@ -195,5 +210,5 @@ function Doc({text}:{text:string}){
 function SettingsPanel({state,theme,setTheme,onState}:{state:AuthState;theme:"auto"|"light"|"dark";setTheme:(t:"auto"|"light"|"dark")=>void;onState:(s:AuthState)=>void}){
  const [current,setCurrent]=useState(""),[password,setPassword]=useState(""),[repeat,setRepeat]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  async function submit(e:FormEvent){e.preventDefault();if(password!==repeat){setError("Passwörter stimmen nicht überein.");return;}setBusy(true);setError("");try{onState(await api<AuthState>("/api/auth/password","POST",{current,password},state.csrf));}catch(e){setError(errorText(e));}finally{setBusy(false);}}
- return <div className="org-grid"><section className="sys-card"><h2>Darstellung</h2><label>Farbschema<select value={theme} onChange={e=>setTheme(e.target.value as typeof theme)}><option value="auto">Wie das Gerät</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label><h2>Zwei-Faktor-Anmeldung</h2><p>Aktiv. Die Zwei-Faktor-Anmeldung kann in diesem Entwicklungsstand nicht deaktiviert werden.</p></section><section className="sys-card"><h2>Passwort ändern</h2><form className="form" onSubmit={submit}><label>Aktuelles Passwort<input type="password" required value={current} onChange={e=>setCurrent(e.target.value)}/></label><label>Neues Passwort<input type="password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)}/></label><label>Wiederholung<input type="password" minLength={12} required value={repeat} onChange={e=>setRepeat(e.target.value)}/></label><button disabled={busy}>Passwort ändern</button></form>{error&&<p role="alert" className="alert">{error}</p>}</section></div>;
+ return <div className="org-grid"><section className="sys-card"><h2>Darstellung</h2><label>Farbschema<select value={theme} onChange={e=>setTheme(e.target.value as typeof theme)}><option value="auto">Wie das Gerät</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label><h2>Zwei-Faktor-Anmeldung</h2><p>{state.user.source==="local"?"Aktiv. Die Zwei-Faktor-Anmeldung kann in diesem Entwicklungsstand nicht deaktiviert werden.":"Die Anmeldung erfolgt über Active Directory."}</p></section>{state.user.source==="local"?<section className="sys-card"><h2>Passwort ändern</h2><form className="form" onSubmit={submit}><label>Aktuelles Passwort<input type="password" required value={current} onChange={e=>setCurrent(e.target.value)}/></label><label>Neues Passwort<input type="password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)}/></label><label>Wiederholung<input type="password" minLength={12} required value={repeat} onChange={e=>setRepeat(e.target.value)}/></label><button disabled={busy}>Passwort ändern</button></form>{error&&<p role="alert" className="alert">{error}</p>}</section>:<section className="sys-card"><h2>AD-Konto</h2><p>Das Passwort wird ausschließlich im Active Directory verwaltet.</p></section>}</div>;
 }

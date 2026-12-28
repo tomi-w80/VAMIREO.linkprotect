@@ -5,7 +5,7 @@ Nur isolierter Testbetrieb. Anmeldung unter `/app` ausschließlich per HTTPS. In
 - Sys → Benutzer: lokale Konten ohne Rechte erstellen; anschließend explizit eine feste Rolle zuweisen. Eigene Rolle oder eigenes Konto können nicht verändert/deaktiviert werden.
 - Sys → Organisation: Kontaktdaten und Logo bearbeiten. PNG, JPEG oder WebP bis 1 MiB; zwingende Malwareprüfung und Bildvalidierung. Rücksetzen stellt Produktlogo wieder her.
 - Sys → Audit-Protokoll: Sys-Ereignisse. Fachliche Linkprüfung erfolgt ausschließlich über ein getrenntes Konto mit der Rolle Linkprüfung.
-- Vollständige Sys-Pflichtgliederung, dynamische Rollen, LDAP/Kerberos/OIDC, SMTP und vollständige Audit-Abnahme folgen.
+- Vollständige Sys-Pflichtgliederung, dynamische Rollen, Abnahme der LDAP-Anbindung, Kerberos/OIDC, SMTP und vollständige Audit-Abnahme folgen.
 
 Die privilegierte Host-CLI bleibt ausschließlich für Testoperatoren erhalten:
 
@@ -22,3 +22,12 @@ docker compose exec backend python -m app.cli purge
 ```
 
 Inspect gibt vertrauliche Ziel-URL auf dem Terminal aus (nicht in Logs); keine realen Ziel-URLs im Pilot. Entscheidungen gelten höchstens bis zum Ablauf der Referenz. Deny schlägt Allow. Regeln gelten für exakt die Domain, nicht deren Subdomains. Freigabe ist keine Garantie. Einmalig kontrollieren, dass ein gesperrter oder abgelaufener Link nicht geöffnet wird. CLI-Purge entfernt abgelaufene Links, Audit-Aufbewahrung folgt später. Das Original-Produktlogo ist standardmäßig vorhanden; ein Sys-Upload ersetzt es dauerhaft im Header und Warnportal. Keine direkte Änderung im Container.
+
+
+## Active Directory
+
+Unter Anbindungen → AD / LDAP ist die Konfiguration, einschließlich CA und Verbindungstest, erreichbar. Nur lokale Sys-Konten können die Einstellungen lesen oder ändern. Das Bind-Passwort wird verschlüsselt gespeichert und nie in den Formulardaten zurückgegeben. Änderungen machen bestehende AD-Sitzungen beim nächsten Zugriff; lokale Konten sind davon unabhängig.
+
+Unter Benutzer → AD-Konto übernehmen kann ein einzelnes AD-Mitglied anhand des Benutzernamens übernommen werden. Standard sind keine Rechte; die optional explizit gewählte Rollenkopie darf nur fachliche Rollen übernehmen. Neu angemeldete Konten haben keine Rechte. Unter Benutzer → Auf AD umstellen ist die explizite Umstellung eines lokalen Nicht-Sys-Kontos mit Bestätigung des exakten Namens möglich. Das AD-Konto muss der Zugangsgruppe angehören; Passwort, MFA, Sitzungen und bestehende Rechte werden bei Umstellung zurückgesetzt. Rollen anschließend ausdrücklich neu vergeben. Sys-Konten können weder übernommen noch auf AD umgestellt werden.
+
+AD-Sitzungen werden mindestens bei der nächsten geschützten Anfrage nach 15 Minuten erneut geprüft; der Browser fragt laufende AD-Sitzungen einmal pro Minute ohne Verlängerung der Inaktivitätsfrist ab. Bei verweigerter/fehlgeschlagener Revalidierung endet die Sitzung. Der nächste Zugriff nach Änderung der AD-Konfiguration widerruft alte AD-Sitzungen. Keine Rechte aus AD-Gruppen.

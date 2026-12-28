@@ -18,11 +18,12 @@ def digest(token: str) -> str:
 def csrf(key: bytes, token: str) -> str:
     return hmac.new(key, b"csrf-v1:" + token.encode(), hashlib.sha256).hexdigest()
 
-def create(db, user: User, stage: str):
+def create(db, user: User, stage: str, directory_revision=None):
     token = secrets.token_urlsafe(32)
     current = now()
     active = stage == "active"
     sess = UserSession(token_hash=digest(token), user_id=user.id, stage=stage,
+                       directory_revision=directory_revision, directory_checked_at=current if directory_revision is not None else None,
                        idle_until=current + timedelta(minutes=30 if active else 10),
                        absolute_until=current + timedelta(hours=10) if active else current + timedelta(minutes=10))
     db.add(sess)
@@ -37,7 +38,7 @@ def clear_cookie(response: Response):
 def revoke_all(db, user_id: str):
     db.execute(delete(UserSession).where(UserSession.user_id == user_id))
 
-def load(db, request: Request, key: bytes, *, stages=("active",), mutation=False, lock=False):
+def load(db, request: Request, key: bytes, *, stages=("active",), mutation=False, lock=False, encryption_key=None, touch=True):
     token = request.cookies.get(COOKIE, "")
     if len(token) != 43:
         raise HTTPException(401, "Bitte anmelden.")
@@ -45,23 +46,30 @@ def load(db, request: Request, key: bytes, *, stages=("active",), mutation=False
     initial = db.get(UserSession, digest(token))
     if not initial:
         raise HTTPException(401, "Sitzung abgelaufen.")
+    preliminary = db.get(User, initial.user_id)
+    if preliminary and preliminary.source=="ad": lock=True
     user = db.get(User, initial.user_id, with_for_update=lock, populate_existing=True)
     sess = db.get(UserSession, digest(token), with_for_update=lock, populate_existing=True)
-    if not sess or not user or not user.active or user.source != "local":
+    if not sess or not user or not user.active or user.source not in ("local","ad"):
         raise HTTPException(401, "Sitzung abgelaufen.")
     if aware(sess.idle_until) <= now() or aware(sess.absolute_until) <= now():
         raise HTTPException(401, "Sitzung abgelaufen.")
     if sess.stage not in stages:
         raise HTTPException(403, "Anmeldung noch nicht abgeschlossen.")
-    if sess.stage == "active" and (not user.mfa_secret or user.password_change_required):
+    if user.source=="local" and sess.stage == "active" and (not user.mfa_secret or user.password_change_required):
         raise HTTPException(403, "Anmeldung noch nicht abgeschlossen.")
-    if mutation and not hmac.compare_digest(csrf(key, token), request.headers.get("X-CSRF-Token", "")):
+    if mutation and not hmac.compare_digest(csrf(key, token).encode(), request.headers.get("X-CSRF-Token", "").encode()):
         raise HTTPException(403, "Ungültiger Sitzungsschutz.")
-    if sess.stage == "active" and aware(sess.idle_until) < min(now()+timedelta(minutes=29),aware(sess.absolute_until)):
+    if user.source=="ad":
+        if sess.stage!="active" or encryption_key is None:
+            raise HTTPException(403,"Anmeldung nicht zulässig.")
+        from .ldap_accounts import verify_session
+        verify_session(db,user,sess,encryption_key)
+    if touch and sess.stage == "active" and aware(sess.idle_until) < min(now()+timedelta(minutes=29),aware(sess.absolute_until)):
         # update only while authenticated; no preauth extension
         sess.idle_until = min(now()+timedelta(minutes=30),aware(sess.absolute_until))
     return token, user, sess
 
 def require(user: User, role: str):
-    if user.role != role or user.source != "local":
+    if user.role != role or (role=="sys_admin" and user.source!="local"):
         raise HTTPException(403, "Keine Berechtigung.")

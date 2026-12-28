@@ -10,4 +10,7 @@
 - `organization`: Singleton-Organisationsdaten und validiertes/re-enkodiertes Logo mit MIME-Typ.
 - `audit.actor`: Kontozuordnung, sofern verfügbar.
 
-Benachrichtigungen, frei konfigurierbare Rollen, vollständiges unveränderbares Audit und AD/OIDC folgen.
+Benachrichtigungen, frei konfigurierbare Rollen, vollständiges unveränderbares Audit und OIDC folgen.
+
+
+Migration 0003 ergänzt `users.directory_id` (eindeutige objectGUID, bei lokalen Konten NULL), die AD-Konfigurationsrevision und den letzten Revalidierungszeitpunkt je AD-Sitzung sowie `ldap_config` als Singleton mit Aktivierung, TLS-Verbindungsart, Server-FQDN, DNs, CA-Pem, verschlüsseltem Bind-Passwort und Revision. AD-Konten haben keinen Passwort-Hash und keine lokale MFA. Konfigurationsrevisionen machen alte AD-Sitzungen ungültig.

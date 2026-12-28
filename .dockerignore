@@ -5,3 +5,4 @@
 **/node_modules
 **/dist
 **/*.sqlite*
+deploy/test-ad/certs/

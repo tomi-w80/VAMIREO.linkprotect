@@ -39,6 +39,37 @@ jobs:
       - run: python -m pytest -q
       - run: python -m compileall -q app
       - run: perl -c ../pmg/register-test.pl
+  test-ad:
+    # Dispose of the synthetic AD after every job; no real directory credentials.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r backend/requirements-test.txt
+      - name: Start synthetic Samba AD
+        run: |
+          bash deploy/test-ad/gen-certs.sh
+          docker build -t linkprotect-test-ad deploy/test-ad
+          docker run -d --name linkprotect-test-ad --hostname test-ad --cap-add SYS_ADMIN \
+            -p 127.0.0.1:636:636 -p 127.0.0.1:389:389 -v "$PWD/deploy/test-ad/certs:/certs:ro" linkprotect-test-ad
+          echo '127.0.0.1 dc.testad.vamireo.test' | sudo tee -a /etc/hosts
+          for i in $(seq 1 90); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' linkprotect-test-ad)" = healthy ] && break; sleep 2
+          done
+          [ "$(docker inspect -f '{{.State.Health.Status}}' linkprotect-test-ad)" = healthy ]
+      - name: LDAPS and STARTTLS against simulated AD
+        working-directory: backend
+        env:
+          LINKPROTECT_TEST_AD: '1'
+        run: python -m pytest -q tests/test_sys.py -k samba_ad_end_to_end
+      - name: Test container diagnostics
+        if: failure()
+        run: docker logs linkprotect-test-ad --tail 60
+      - name: Remove synthetic AD
+        if: always()
+        run: docker rm -f linkprotect-test-ad || true
   frontend:
     runs-on: ubuntu-24.04
     defaults:
@@ -74,7 +105,7 @@ jobs:
   publish:
     # Only manually created version tags after approval. No image release on development branches.
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [backend, frontend, images]
+    needs: [backend, frontend, images, test-ad]
     runs-on: ubuntu-24.04
     permissions:
       contents: read

@@ -1,0 +1,7 @@
+# Optional only for a trusted on-premises AD. Restrict outbound access with the host firewall.
+# docker compose -f compose.yaml -f compose.ldap.yaml up -d --build
+services:
+  backend:
+    networks: [internal, directory_access]
+networks:
+  directory_access: {}

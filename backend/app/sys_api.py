@@ -9,7 +9,9 @@ from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 from cryptography.fernet import Fernet
 from app.models import User, UserSession, Organization, Audit, Link, now
-from app.authn import accounts, sessions, mfa, throttle
+from app.authn import accounts, sessions, mfa, throttle, ldap_config, ldap_accounts
+from app.authn.directory import AuthRejected, DirectoryError
+from app.authn.ldap_config import LdapForm
 from app.authn.passwords import verify_password, hash_password, policy_violations
 from app.branding import scan, clean_image, MalwareFound, ScanUnavailable, MAX_LOGO
 from app import service
@@ -42,6 +44,13 @@ class OrgForm(BaseModel):
     email:str=Field(max_length=200)
     website:str=Field(max_length=300)
 
+class DirectorySelection(BaseModel):
+    username:str=Field(min_length=1,max_length=64)
+    copy_from:str|None=Field(default=None,max_length=48)
+
+class ConvertAccount(BaseModel):
+    confirm_username:str=Field(min_length=1,max_length=64)
+
 class LinkDecision(BaseModel):
     decision:Literal["approve","deny"]
 
@@ -64,9 +73,9 @@ def router(settings, factory, version):
         return {"stage":sess.stage,"user":accounts.public(user),"csrf":sessions.csrf(key,token),
                 "permissions":accounts.ROLES.get(user.role,accounts.ROLES["none"])["permissions"] if sess.stage=="active" else []}
 
-    def protect(db, request, role=None, mutation=False, stages=("active",), lock=False):
+    def protect(db, request, role=None, mutation=False, stages=("active",), lock=False, touch=True):
         if mutation: origin(request)
-        token,user,sess=sessions.load(db,request,key,stages=stages,mutation=mutation,lock=lock or mutation)
+        token,user,sess=sessions.load(db,request,key,stages=stages,mutation=mutation,lock=lock or mutation,encryption_key=settings.encryption_key,touch=touch)
         if role: sessions.require(user,role)
         return token,user,sess
 
@@ -86,26 +95,59 @@ def router(settings, factory, version):
         with factory() as db:
             rate(db,request,username,"login")
             user=db.scalar(select(User).where(User.username==username).with_for_update())
-            valid=verify_password(user.password_hash if user else None,body.password)
-            if not valid or not user or not user.active or user.source!="local":
-                accounts.audit(db,"login_failed", user.id if user else "unknown")
-                db.commit()
-                raise HTTPException(401,"Anmeldung fehlgeschlagen.")
-            stage="password_change" if user.password_change_required else "mfa_verify" if user.mfa_secret else "mfa_setup"
+            directory_revision=None
+            if user and user.source=="local":
+                # Never try LDAP for a local name, even after a failed password.
+                valid=verify_password(user.password_hash,body.password)
+                if not valid or not user.active:
+                    accounts.audit(db,"login_failed",user.id)
+                    db.commit()
+                    raise HTTPException(401,"Anmeldung fehlgeschlagen.")
+                stage="password_change" if user.password_change_required else "mfa_verify" if user.mfa_secret else "mfa_setup"
+            else:
+                cfg=ldap_config.get_config(db)
+                revision=cfg.revision
+                if not cfg.enabled or (user and (not user.active or user.role=="sys_admin" or user.source!="ad")):
+                    verify_password(None,body.password)
+                    accounts.audit(db,"login_failed",user.id if user else "unknown")
+                    db.commit()
+                    raise HTTPException(401,"Anmeldung fehlgeschlagen.")
+                try:
+                    directory_user=ldap_config.directory(cfg,settings.encryption_key).authenticate(username,body.password)
+                except AuthRejected as exc:
+                    accounts.audit(db,"login_failed",user.id if user else "unknown")
+                    db.commit()
+                    msg="Keine Mitgliedschaft in der AD-Zugangsgruppe." if exc.code=="not_in_group" else "Anmeldung fehlgeschlagen."
+                    raise HTTPException(401,msg) from None
+                except Exception:
+                    accounts.audit(db,"ldap_unavailable",user.id if user else "unknown")
+                    db.commit()
+                    raise HTTPException(503,"AD-Anmeldung derzeit nicht verfügbar. Lokale Konten bleiben nutzbar.") from None
+                cfg=ldap_config.get_config(db)
+                if not cfg.enabled or cfg.revision!=revision:
+                    raise HTTPException(409,"AD-Konfiguration geändert. Bitte erneut anmelden.")
+                try:
+                    user,created=ldap_accounts.get_or_create(db,directory_user)
+                    if created: accounts.audit(db,"ad_user_created",user.id,user.id)
+                except IntegrityError:
+                    db.rollback()
+                    raise HTTPException(409,"Kontozuordnung nicht möglich. Bitte erneut anmelden.") from None
+                directory_revision=revision
+                stage="active"
             # Drop prior partial sessions; active sessions unaffected.
             old=db.get(UserSession,sessions.digest(request.cookies.get(sessions.COOKIE,"")))
             if old:
                 db.delete(old)
-            token,sess=sessions.create(db,user,stage)
-            accounts.audit(db,"password_verified",user.id,user.id)
+            token,sess=sessions.create(db,user,stage,directory_revision)
+            accounts.audit(db,"login_success" if user.source=="ad" else "password_verified",user.id,user.id)
             db.commit()
             sessions.set_cookie(response,token)
             return state(token,user,sess)
 
     @api.get("/api/auth/session")
-    def get_session(request:Request):
+    def get_session(request:Request, check:bool=False):
         with factory() as db:
-            token,user,sess=protect(db,request,stages=STAGES)
+            token,user,sess=protect(db,request,stages=STAGES,touch=not check)
             db.commit()
             return state(token,user,sess)
 
@@ -114,11 +156,13 @@ def router(settings, factory, version):
         origin(request)
         with factory() as db:
             _,user,_=protect(db,request,stages=("password_change","active"))
+            if user.source!="local": raise HTTPException(403,"AD-Passwörter werden ausschließlich im AD verwaltet.")
             ident=user.id
         with factory() as db:
             rate(db,request,ident,"password_change")
         with factory() as db:
             token,user,sess=protect(db,request,mutation=True,stages=("password_change","active"))
+            if user.source!="local": raise HTTPException(403,"AD-Passwörter werden ausschließlich im AD verwaltet.")
             if not verify_password(user.password_hash,body.current):
                 raise HTTPException(400,"Aktuelles Passwort ist falsch.")
             violations=policy_violations(body.password,user.username)
@@ -312,6 +356,112 @@ def router(settings, factory, version):
             db.commit()
             return accounts.public(user)
 
+
+    @api.get("/api/sys/ldap")
+    def ldap_read(request:Request):
+        with factory() as db:
+            protect(db,request,role="sys_admin")
+            result=ldap_config.public(ldap_config.get_config(db))
+            db.commit()
+            return result
+
+    @api.put("/api/sys/ldap")
+    def ldap_write(body:LdapForm,request:Request):
+        with factory() as db:
+            _,actor,_=protect(db,request,role="sys_admin",mutation=True)
+            old=ldap_config.get_config(db,True)
+            if old.revision!=body.revision:
+                raise HTTPException(409,"Konfiguration wurde zwischenzeitlich geändert. Bitte neu laden.")
+            try:
+                new=ldap_config.candidate(body,old,settings.encryption_key)
+            except ValueError as exc:
+                raise HTTPException(400,str(exc)) from None
+            new.revision=old.revision+1
+            db.merge(new)
+            accounts.audit(db,"ldap_config_updated","ldap",actor.id)
+            db.commit()
+            return ldap_config.public(new)
+
+    @api.post("/api/sys/ldap/test")
+    def ldap_test(body:LdapForm,request:Request):
+        with factory() as db:
+            _,actor,_=protect(db,request,role="sys_admin",mutation=True)
+            try:
+                new=ldap_config.candidate(body,ldap_config.get_config(db),settings.encryption_key,require_complete=True)
+            except ValueError as exc:
+                raise HTTPException(400,str(exc)) from None
+            try:
+                result=ldap_config.directory(new,settings.encryption_key,require_enabled=False).test_connection()
+            except Exception as exc:
+                accounts.audit(db,"ldap_test_failed","ldap",actor.id)
+                db.commit()
+                raise HTTPException(400,ldap_config.error_message(exc)) from None
+            accounts.audit(db,"ldap_test_success","ldap",actor.id)
+            db.commit()
+            return result
+
+    def lookup_ad(db,username):
+        cfg=ldap_config.get_config(db)
+        revision=cfg.revision
+        try:
+            directory_user,status,member=ldap_config.directory(cfg,settings.encryption_key).lookup(username.strip().lower())
+        except AuthRejected:
+            raise HTTPException(404,"AD-Konto nicht gefunden.") from None
+        except Exception as exc:
+            raise HTTPException(503,ldap_config.error_message(exc)) from None
+        if status!="ok" or not member:
+            raise HTTPException(400,"AD-Konto ist gesperrt, abgelaufen oder nicht Mitglied der Zugangsgruppe.")
+        current=ldap_config.get_config(db)
+        if current.revision!=revision or not current.enabled:
+            raise HTTPException(409,"AD-Konfiguration geändert. Bitte erneut versuchen.")
+        return directory_user
+
+    @api.post("/api/sys/ldap/import",status_code=201)
+    def import_ad(body:DirectorySelection,request:Request):
+        with factory() as db:
+            _,actor,_=protect(db,request,role="sys_admin",mutation=True)
+            directory_user=lookup_ad(db,body.username)
+            try:
+                user,created=ldap_accounts.get_or_create(db,directory_user)
+                if not created:
+                    raise HTTPException(409,"AD-Konto bereits vorhanden.")
+                if body.copy_from:
+                    template=db.get(User,body.copy_from)
+                    if not template or template.role not in ("reviewer","none"):
+                        raise HTTPException(400,"Nur fachliche Rollen können kopiert werden.")
+                    user.role=template.role
+                accounts.audit(db,"ad_user_imported",user.id,actor.id)
+                if body.copy_from: accounts.audit(db,"user_access_changed",user.id,actor.id)
+                db.commit()
+            except IntegrityError:
+                db.rollback()
+                raise HTTPException(409,"Kontoname oder AD-Kennung bereits vergeben.") from None
+            return accounts.public(user)
+
+    @api.post("/api/sys/users/{user_id}/convert-ad")
+    def convert_ad(user_id:str,body:ConvertAccount,request:Request):
+        with factory() as db:
+            _,actor,_=protect(db,request,role="sys_admin",mutation=True)
+            user=db.get(User,user_id,with_for_update=True)
+            if not user: raise HTTPException(404,"Benutzer nicht vorhanden.")
+            if user.id==actor.id or user.source!="local" or user.role=="sys_admin":
+                raise HTTPException(403,"Sys-Administratoren und AD-Konten können nicht umgestellt werden.")
+            if body.confirm_username!=user.username:
+                raise HTTPException(400,"Benutzername zur Bestätigung stimmt nicht überein.")
+            directory_user=lookup_ad(db,user.username)
+            guid,name,display=ldap_accounts.normalized(directory_user)
+            if name!=user.username or db.scalar(select(User.id).where(User.directory_id==guid)):
+                raise HTTPException(409,"AD-Konto stimmt nicht eindeutig überein.")
+            user.source="ad";user.directory_id=guid;user.display_name=display
+            user.password_hash="";user.password_change_required=False;user.mfa_secret=None;user.mfa_step=None;user.recovery_hashes=[];user.role="none"
+            sessions.revoke_all(db,user.id)
+            accounts.audit(db,"ad_user_converted",user.id,actor.id)
+            try: db.commit()
+            except IntegrityError:
+                db.rollback()
+                raise HTTPException(409,"AD-Kennung bereits vergeben.") from None
+            return accounts.public(user)
+
     @api.get("/api/sys/roles")
     def roles(request:Request):
         with factory() as db:
@@ -324,7 +474,7 @@ def router(settings, factory, version):
         with factory() as db:
             protect(db,request,role="sys_admin")
             # Sys audit only: do not disclose target URLs, domains or link identifiers to Sys admins.
-            events=("login_failed","password_verified","password_changed","mfa_failed","mfa_enrolled","login_success","logout","user_created","user_access_changed","organization_updated","logo_changed","logo_reset","bootstrap_admin")
+            events=("login_failed","password_verified","password_changed","mfa_failed","mfa_enrolled","login_success","logout","user_created","user_access_changed","organization_updated","logo_changed","logo_reset","bootstrap_admin","ldap_config_updated","ldap_test_failed","ldap_test_success","ldap_unavailable","ad_user_created","ad_user_imported","ad_user_converted","ad_session_revoked","ad_session_unverified")
             rows=db.scalars(select(Audit).where(Audit.event.in_(events)).order_by(Audit.id.desc()).limit(200))
             result=[{"id":r.id,"event":r.event,"subject":r.subject,"actor":r.actor,"created_at":sessions.aware(r.created_at).isoformat()} for r in rows]
             db.commit()
