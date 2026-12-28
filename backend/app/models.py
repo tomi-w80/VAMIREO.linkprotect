@@ -29,4 +29,49 @@ class Audit(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     event: Mapped[str] = mapped_column(String(32))
     subject: Mapped[str] = mapped_column(String(253))
+    actor: Mapped[str | None] = mapped_column(String(48), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+# Sys accounts and domain-specific role separation. No AD account may have Sys rights.
+from sqlalchemy import Boolean, ForeignKey, JSON, Text
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    display_name: Mapped[str] = mapped_column(String(128))
+    role: Mapped[str] = mapped_column(String(24), default="none")
+    source: Mapped[str] = mapped_column(String(16), default="local")
+    password_hash: Mapped[str] = mapped_column(Text)
+    password_change_required: Mapped[bool] = mapped_column(Boolean, default=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    mfa_secret: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    mfa_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    recovery_hashes: Mapped[list[str]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    stage: Mapped[str] = mapped_column(String(24))
+    pending_mfa: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    idle_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    absolute_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+class Attempt(Base):
+    __tablename__ = "auth_attempts"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    count: Mapped[int] = mapped_column(Integer)
+
+class Organization(Base):
+    __tablename__ = "organization"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), default="")
+    short_name: Mapped[str] = mapped_column(String(80), default="")
+    address: Mapped[str] = mapped_column(String(300), default="")
+    phone: Mapped[str] = mapped_column(String(64), default="")
+    email: Mapped[str] = mapped_column(String(200), default="")
+    website: Mapped[str] = mapped_column(String(300), default="")
+    logo: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)

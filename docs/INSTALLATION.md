@@ -1,9 +1,9 @@
-# Installation – isolierter Pilot (0.1.0)
+# Installation – isolierter Pilot (0.2.0 – Teilausbau)
 
-**Kein Produktivbetrieb.** Keine Webadministration und kein produktiv erprobter PMG-Rewrite. Nutze eine Test-VM, ausschließlich fiktive Links, und einen Reverse Proxy mit TLS. Datenbank und API niemals direkt veröffentlichen.
+**Kein Produktivbetrieb.** Lokale Webadministration für Testkonten; kein produktiv erprobter PMG-Rewrite. Nutze eine Test-VM, ausschließlich fiktive Links, und einen Reverse Proxy mit TLS. Datenbank und API niemals direkt veröffentlichen.
 
 ```sh
-git clone -b develop/phase-1-linkportal https://github.com/tomi-w80/VAMIREO.linkprotect.git
+git clone -b develop/phase-2-sys https://github.com/tomi-w80/VAMIREO.linkprotect.git
 cd VAMIREO.linkprotect
 ./scripts/init-env.sh
 # PUBLIC_URL auf die eigene HTTPS-Testadresse setzen;
@@ -14,6 +14,18 @@ curl --fail http://127.0.0.1:8490/api/health
 ```
 
 Der vorhandene Reverse Proxy muss die HTTPS-Testadresse auf HTTP_PORT weiterleiten. Kein öffentlicher Direktzugriff auf Port 8490, Backend oder DB. Kein Logging von Linktoken, Query, POST-Inhalten, Gateway-Schlüsseln; am äußeren Proxy ebenfalls entsprechende Konfiguration prüfen. Rate-Limits sind im nginx-Pilot pro tatsächlich sichtbarer IP; hinter dem Reverse Proxy teilen sich Anfragen ggf. einen Bucket. Vor Produktion vertrauenswürdige Proxy-IP-Liste und Lasttest einrichten. Nur eigene Testclients zulassen.
+
+## Lokale Sys-Anmeldung und Organisationslogo testen
+
+Nach erfolgreichem Containerstart:
+
+```sh
+./scripts/create-admin.sh
+```
+
+Der Befehl erzeugt einmalig ein lokales Konto `admin` und zeigt das zufällige Startpasswort im Terminal. Nicht protokollieren oder weitergeben. Öffne die HTTPS-Testadresse mit Pfad `/app`. Ändere das Passwort, richte TOTP ein und bewahre die einmaligen Wiederherstellungscodes geschützt auf. Das Konto erhält ausschließlich Sys-Rechte; für die Linkprüfung ein separates Testkonto erstellen und die Rolle Linkprüfung explizit zuweisen.
+
+ClamAV lädt seine Signaturen über ein eigenes Update-Netz. Erst nach erfolgreichem Scan ist ein Logo-Upload möglich. Ist der Scanner noch nicht bereit oder schlägt der Scan fehl, bleibt das vorhandene Logo erhalten. Nur eigene harmlose Testbilder verwenden. Ein tatsächlicher Compose-Lauf mit Scanner muss noch verifiziert werden.
 
 ## Registrierung testen
 

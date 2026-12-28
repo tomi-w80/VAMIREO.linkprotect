@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0] – 2026-12-28 (Phase 2, Teilausbau)
+
+### Hinzugefügt
+- VAMIREO-Shell mit responsiver Navigation, Sys-Benutzern, festen Rollen, Organisationsdaten, Logo, Sys-Audit sowie Software-Info, Changelog und Handbuch.
+- Lokale Anmeldung mit Argon2id, erzwungenem initialem Passwortwechsel, TOTP und einmaligen Wiederherstellungscodes.
+- Separate Linkprüfer-Oberfläche. Keine fachlichen Rechte für Sys-Administratoren.
+- Persistenter Organisationslogo-Upload mit zwingender ClamAV-Prüfung, Bildvalidierung und Rücksetzung auf das Produktlogo.
+- Datenbankmigration 0002, Anmeldungsschutz, zusätzliche API- und Browser-Tests.
+
+### Offen
+- Phase 2 ist noch nicht abgeschlossen. AD/Kerberos/OIDC, frei definierbare Rollen, vollständige Sys-Vorgaben, echte Virenscanner-/Compose-Integration und Produktionsabnahme fehlen.
+
 ## [0.1.0] – 2026-12-28 (Entwicklungsstand)
 
 ### Hinzugefügt

@@ -1,5 +1,12 @@
-# Rollen und Rechte
+# Rollen und Rechte – Phase 2 (Teilausbau)
 
-Phase 1: keine Webadministration. Der Gateway-Schlüssel erlaubt nur Registrierung. Ein gültiger Linktoken erlaubt Status, idempotenten Prüfantrag und die explizite Auflösung **nur** dieses Links nach Freigabe. Container-CLI ist auf den privilegierten Testoperator begrenzt, kein produktives Rollenmodell.
+- Gateway-Schlüssel: ausschließlich Registrierung.
+- Linktoken: Status, idempotenter Prüfantrag und explizite Auflösung nur dieses Links nach Freigabe und vor Ablauf; kein Benutzer-Login.
+- Lokales Konto ohne Rechte: keine fachlichen oder Sys-Berechtigungen.
+- Systemadministration: Benutzerverwaltung, Organisation, Logo, Sys-Audit. **Keine fachlichen Linkprüfrechte.**
+- Linkprüfung: fachliche Linkliste, entschärfte Zielprüfung und Einzelfallentscheidung; keine Sys-Rechte.
+- Host-CLI: privilegierter Testoperator, außerhalb des Webrollenmodells.
 
-Ziel: Mitarbeiter können zugeordneten Link prüfen/anfragen; fachliche Linkprüfer verwalten Freigaben, Regeln und Fachprotokolle; lokale Sys-Administratoren mit verpflichtender 2FA verwalten Benutzer, Rollen, Organisation und Anbindungen, ohne fachliche Berechtigungen. Keine Selbstzuweisung fachlicher Rollen. AD-Konten keine Sys-Rechte. Rechte und Geltungsbereich serverseitig.
+Neue lokale Konten erhalten keine Rechte. Rechte werden serverseitig kontrolliert, Änderungen widerrufen Sessions; eigene Rolle und Deaktivierung sind gesperrt. Alle lokalen Konten erfordern TOTP und einen initialen Passwortwechsel.
+
+Feste exklusive Rollen sind eine Pilotentscheidung, keine vollständige TA-Implementierung. AD/Kerberos/OIDC, frei definierbare Rollen/Rechtegruppen und Objektberechtigung für Mitarbeitende bleiben offen.

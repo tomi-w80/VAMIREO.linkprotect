@@ -1,11 +1,12 @@
 import {useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import logo from "../../assets/branding/logo.webp";
+import {BrandLogo,useBranding} from "./branding";
 import version from "../../VERSION?raw";
 import {getToken, messages, post, type LinkStatus} from "./api";
 
 export default function App() {
   const token = getToken(window.location.hash);
+  const {data:branding}=useBranding();
   const [confirm, setConfirm] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const client = useQueryClient();
@@ -27,7 +28,7 @@ export default function App() {
     setCancelled(true); client.removeQueries({queryKey:key});
   };
   return <div className="page">
-    <header className="header"><img className="logo" src={logo} alt="VAMIREO.linkprotect"/><span>Linkschutz</span></header>
+    <header className="header"><BrandLogo className="logo"/><span>{branding?.short_name||branding?.name||"Linkschutz"}</span></header>
     <main>
       <article className="panel" aria-labelledby="page-title">
         <div className={"symbol "+(data?.status||"review")} aria-hidden="true">{cancelled?"✓":data?.status==="approved"?"✓":data?.status==="blocked"?"×":"!"}</div>

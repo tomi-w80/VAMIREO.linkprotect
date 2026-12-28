@@ -84,6 +84,8 @@ def create_app(settings: Settings):
             if url is None:
                 raise HTTPException(403, "Link nicht freigegeben.")
             return {"url": url}
+    from .sys_api import router
+    app.include_router(router(settings,db_factory,version))
     return app
 
 def app_factory():

@@ -1,5 +1,6 @@
 import {test,expect} from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+test.beforeEach(async({page})=>{await page.route("**/api/branding",r=>r.fulfill({json:{name:"",short_name:"",has_logo:false}}));});
 const token="a".repeat(48)+"."+"b".repeat(64);
 test("blocked default, review request and cancellation",async({page})=>{
   await page.route("**/api/link/status",route=>route.fulfill({json:{domain:"example[.]org",status:"review"}}));

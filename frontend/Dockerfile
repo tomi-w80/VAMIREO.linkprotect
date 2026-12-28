@@ -5,6 +5,8 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 COPY assets/ /app/assets/
 COPY VERSION /app/VERSION
+COPY CHANGELOG.md /app/CHANGELOG.md
+COPY docs/ /app/docs/
 RUN npm run build
 FROM nginx:1.28.0-alpine
 RUN apk upgrade --no-cache

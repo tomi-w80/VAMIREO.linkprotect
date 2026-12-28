@@ -1,6 +1,13 @@
-# Datenmodell – Phase 1
+# Datenmodell – Phase 2
 
 - `links`: opake zufällige Kennung, verschlüsselte Original-URL, Domain, Scheme, Zustand (new/requested/approved/denied), UTC-Erstellung, Ablauf, Anzahl Freigaben.
 - `domain_rules`: normalisierte Domain als PK, allow/deny; keine Subdomain-Wildcards, Blacklist und Einzelsperre vor Freigabe.
 - `audit`: Ereignis, Objektkennung bzw. Domain, UTC-Zeitpunkt. Kein Token oder Originalziel.
-- Migration 0001 über Alembic. Benutzer, Rollen, Sitzungen, Organisation, Benachrichtigungen, konkrete Prüfer und unveränderbares Audit folgen als eigene Migrationen.
+- Migration 0001 über Alembic. Migration 0002 ergänzt:
+- `users`: lokales Konto, Anzeigename, Passwort-Hash, Quelle, feste Rolle, Aktivierung, Passwortwechselpflicht, verschlüsseltes TOTP-Geheimnis, Replay-Schutz und gehashte einmalige Recovery-Codes.
+- `user_sessions`: Hash einer opaken Sitzungs-ID, Zuordnung, Anmeldestufe, Idle-/absolute Frist.
+- `attempts`: keyed digests für Anmeldeversuchsbegrenzung.
+- `organization`: Singleton-Organisationsdaten und validiertes/re-enkodiertes Logo mit MIME-Typ.
+- `audit.actor`: Kontozuordnung, sofern verfügbar.
+
+Benachrichtigungen, frei konfigurierbare Rollen, vollständiges unveränderbares Audit und AD/OIDC folgen.

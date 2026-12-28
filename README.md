@@ -1,6 +1,6 @@
 # VAMIREO.linkprotect
 
-**Entwicklungsstand 0.1.0 – Phase 1, nicht produktionsbereit.**
+**Entwicklungsstand 0.2.0 – Phase 2 (Teilausbau), nicht produktionsbereit.**
 
 Selbst gehosteter Linkschutz für externe E-Mails. Er unterbricht einen Linkaufruf auf einem eigenen Portal, zeigt die entschärfte Ziel-Domain und ermöglicht die Anforderung einer IT-Prüfung. Das Portal ruft unbekannte Ziele nicht selbst auf und gibt sie standardmäßig nicht frei. Keine externen Prüfdienste.
 
@@ -10,10 +10,13 @@ Selbst gehosteter Linkschutz für externe E-Mails. Er unterbricht einen Linkaufr
 - Registrierungs-API mit Gateway-Schlüssel; verschlüsselte Ziel-URLs, signierte und ablaufende Referenzen.
 - Warnportal mit dem bereitgestellten VAMIREO-Produktlogo, Freigabeanfrage, Sperre und expliziter Weiterleitung nach Freigabe.
 - Pilotverwaltung per privilegierter Container-CLI: Anträge, Einzelfreigabe, exakte Domainregeln, Löschung abgelaufener Links.
-- Docker-Compose-Entwurf, Tests, CI und GHCR-Publikation bei Versionstags nach Abnahme.
+- Sys-Weboberfläche unter `/app`: lokale Konten mit verpflichtendem Passwortwechsel und TOTP, Benutzerverwaltung, feste getrennte Rollen, Audit, Organisation und austauschbares Logo.
+- Logo-Upload mit ClamAV-Pflichtprüfung und serverseitiger Bildvalidierung; Produktlogo als Rückfall.
+- Fachliche Einzelfreigabe in separater Reviewer-Oberfläche.
+- Docker-Compose-Entwurf, Tests, CI und GHCR-Publikation bei freigegebenen Versionstags.
 - Perl-Adapter zum isolierten Testen mit PMG 9.1. Die laufende Defang-Konfiguration wird **nicht** verändert.
 
-**Nicht implementiert:** vollständige VAMIREO-Shell und Sys-Webadministration (inkl. austauschbarem Organisationslogo), lokale Benutzer/2FA, AD/Kerberos/OIDC, Rollen, E-Mail-Worker, automatisierte Löschung, Backup/Restore sowie produktive PMG-MIME-Integration und Abnahme. Bis dahin nur isolierte Tests mit fiktiven Links. Keine Nutzung durch Mitarbeitende.
+**Noch offen:** vollständige Sys-Pflichtfunktionen einschließlich frei definierbarer Rollen, AD/Kerberos/OIDC, SMTP, E-Mail-Worker, vollständiges Audit und automatisierte Löschung, Backup/Restore sowie produktive PMG-MIME-Integration und Abnahme. Bis dahin nur isolierte Tests mit fiktiven Links. Keine Nutzung durch Mitarbeitende.
 
 ## Dokumentation
 
@@ -25,4 +28,4 @@ Selbst gehosteter Linkschutz für externe E-Mails. Er unterbricht einen Linkaufr
 - [Testreport](docs/TESTREPORT.md)
 - [VAMIREO.sys – verbindliche Anforderungen (einzige gültige Fassung)](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md)
 
-GPL-3.0-or-later. Siehe LICENSE. Kein fertiges Release.
+GPL-3.0-or-later. Siehe LICENSE. Kein produktionsreifes Release.

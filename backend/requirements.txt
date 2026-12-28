@@ -5,3 +5,7 @@ SQLAlchemy==2.0.46
 alembic==1.17.2
 psycopg[binary]==3.2.13
 cryptography==46.0.5
+argon2-cffi==25.1.0
+pyotp==2.9.0
+segno==1.6.6
+Pillow==12.2.0

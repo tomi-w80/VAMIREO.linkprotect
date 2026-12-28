@@ -1,6 +1,6 @@
 # Anforderungsmatrix
 
-Stand 28.12.2026 · Phase 0.1.0, kein Abnahmenachweis. Die Anforderungen selbst stehen ausschließlich in [VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md) (bei Projektstart Fassung 1.3, Blob e81d45b5ffa3be7b1eac20013cd24661c251bf10). Nicht explizit verifizierte Anforderungen gelten als offen. Vollständige Zuordnung zu konkreten Abnahmetests wird fortgeschrieben.
+Stand 28.12.2026 · Phase 0.2.0 (Teilausbau), kein Abnahmenachweis. Die Anforderungen selbst stehen ausschließlich in [VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md) (bei Projektstart Fassung 1.3, Blob e81d45b5ffa3be7b1eac20013cd24661c251bf10). Nicht explizit verifizierte Anforderungen gelten als offen. Vollständige Zuordnung zu konkreten Abnahmetests wird fortgeschrieben.
 
 | TA-ID | Stand | Zielphase / Nachweis |
 |---|---|---|
@@ -25,45 +25,45 @@ Stand 28.12.2026 · Phase 0.1.0, kein Abnahmenachweis. Die Anforderungen selbst 
 | TA-B08 | Offen; siehe verbindliche Vorgabe | 0.4–0.5 |
 | TA-V01 | Teilweise – VERSION; Frontend-Build/Info noch abgleichen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
 | TA-V02 | Teilweise – CHANGELOG.md; weitere Pflege fortlaufend | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-V03 | Teilweise – Entwicklungszweig, PR-Entwurf geplant; kein Tag | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-V04 | Offen – CI muss grün sein | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
+| TA-V03 | Teilweise – 0.1.0 gemergt; 0.2.0 Entwicklungszweig | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
+| TA-V04 | Teilweise – 0.1.0 CI grün, 0.2.0 separat prüfen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
 | TA-V05 | Offen – keine Produktionsfreigabe | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-K01 | Offen; siehe verbindliche Vorgabe | 0.2 |
+| TA-K01 | Teilweise – Logo, Startseite, Name und Organisationsname | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-K02 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-K03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-K04 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-K05 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-K06 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-N01 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-N02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-N03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-N04 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-N05 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-N06 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-F01 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-F02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-F03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-F04 | Offen; siehe verbindliche Vorgabe | 0.2 |
+| TA-K04 | Teilweise – Darstellung und Passwort; übrige Einstellungen offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-K05 | Teilweise – Initialen, Profilmenü, Abmelden; Bild offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-K06 | Teilweise – dunkel-neutrale Kopfzeile | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-N01 | Teilweise – getrennte Navigation, feste exklusive Rollen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-N02 | Teilweise – Gruppen und Aufklappbarkeit | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-N03 | Teilweise – rollenabhängige Navigation | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-N04 | Teilweise – einklappbar und mobile Schublade | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-N05 | Teilweise – Tastatur/aria-current, Browser-Axe-Auszüge | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-N06 | Teilweise – zentrale Gruppen-Konfiguration in workspace.tsx; vollständiger Rechte-Test offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-F01 | Teilweise – eigenständige dunkelviolette Navigation | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-F02 | Teilweise – axe in geprüften Zuständen; vollständiger Nachweis offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-F03 | Teilweise – Tokens eingeführt, Restfarben offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-F04 | Teilweise – Farbe in ARCHITEKTUR | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-Q01 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-Q02 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-Q03 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-Q04 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-D01 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-D02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-D03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-S01 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-S02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-S03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-O01 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-O02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-O03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-O04 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-O05 | Offen; siehe verbindliche Vorgabe | 0.2 |
+| TA-D01 | Teilweise – drei Modi; Initialisierung vor Zeichnen noch prüfen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-D02 | Teilweise – 360px-Browsertest grün; vollständige Abnahme offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-D03 | Teilweise – Systemfonts | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-S01 | Teilweise – Info für alle Rollen; Umfang prüfen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-S02 | Teilweise – serverseitige feste Rollen; granulare Rechte offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-S03 | Teilweise – Audit-Ereignisse mit Actor, vorher/nachher offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-O01 | Teilweise – Organisationsstammdaten; E-Mail/PDF offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-O02 | Teilweise – Logo, Vorschau, Reset, Typ/Größe, Scan; echter ClamAV-Test offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-O03 | Teilweise – Kopfzeile/Anmeldung/Warnportal; PDF/E-Mail offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-O04 | Teilweise – SVG serverseitig abgelehnt | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-O05 | Teilweise – originales Produktlogo, Software-Info; vollständig prüfen | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-O06 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-A01 | Offen; siehe verbindliche Vorgabe | 0.2 |
+| TA-A01 | Teilweise – nur lokale Konten | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-A02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-A03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-A04 | Offen; siehe verbindliche Vorgabe | 0.2 |
+| TA-A03 | Teilweise – neue lokale Konten ohne Rechte | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-A04 | Teilweise – exklusive Sys-/Fachrollen, Selbständerung gesperrt | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-A05 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-L01 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-L02 | Offen; siehe verbindliche Vorgabe | 0.2 |
@@ -74,17 +74,17 @@ Stand 28.12.2026 · Phase 0.1.0, kein Abnahmenachweis. Die Anforderungen selbst 
 | TA-L07 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-L08 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-L09 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-P01 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-P02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-P03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-P04 | Offen; siehe verbindliche Vorgabe | 0.2 |
+| TA-P01 | Teilweise – nur lokale Sys-Konten, keine AD-Integration | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-P02 | Teilweise – TOTP, zehn Einmal-Recoverycodes, Replay-Test | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-P03 | Teilweise – lokale MFA zwingend, Login-Stufen geprüft | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-P04 | Teilweise – Bootstrap-Skript und erzwungene MFA/Passwortwechsel | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-P05 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-P06 | Offen; siehe verbindliche Vorgabe | 0.2 |
+| TA-P06 | Teilweise – Argon2id und Liste häufiger Passwörter | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-P07 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-R01 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-R02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-R03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-R04 | Offen; siehe verbindliche Vorgabe | 0.2 |
+| TA-R01 | Teilweise – sichere Cookies, CSRF, 30 Minuten Idle; Konfigurierbarkeit offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-R02 | Teilweise – konto- und adressbezogener DB-Limiter, Proxy-Konfiguration offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-R03 | Teilweise – serverseitige Rechteprüfung und API-Tests; objektbezogene Rechte offen | 0.2 / TESTREPORT, ARCHITEKTUR |
+| TA-R04 | Teilweise – Login, MFA, Logout, Rollenereignisse | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-SSO01 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-SSO02 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-SSO03 | Offen; siehe verbindliche Vorgabe | 0.2 |
@@ -159,7 +159,7 @@ Stand 28.12.2026 · Phase 0.1.0, kein Abnahmenachweis. Die Anforderungen selbst 
 | TA-T01 | Teilweise – CI-Entwurf; Lint/Typentests Backend, CI-Ergebnisse offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
 | TA-T02 | Offen – umfangreiche Grundausstattungstests folgen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
 | TA-T03 | Teilweise – Testreport dokumentiert Grenzen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-Z01 | Offen – wiederverwendbare recruiting-Shell und Sys/Auth in Phase 2 integrieren | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
+| TA-Z01 | Teilweise – Icon, Disclosure, Tokens und Passwortlogik aus recruiting übernommen, weitere Vorlage offen | 0.2 / TESTREPORT, ARCHITEKTUR |
 | TA-OE-01 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-OE-02 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-OE-03 | Offen; siehe verbindliche Vorgabe | 0.2 |
@@ -189,3 +189,8 @@ Stand 28.12.2026 · Phase 0.1.0, kein Abnahmenachweis. Die Anforderungen selbst 
 | LP-10 | Teilweise: Compose-Entwurf und PMG-Testadapter | Testreport |
 | LP-11 | Offen | Phase 0.2 |
 | LP-12 | Teilweise: minimaler Datensatz/Audit-Events | test_flow, Architektur; Löschkonzept offen |
+
+
+## Phase 2 – ergänzender Nachweis, keine vollständige TA-Abnahme
+
+Die weiterhin als offen markierten Einzelanforderungen wurden noch nicht abschließend gegen die zentrale Vorgabe geprüft. Lokale Anmeldung, TOTP und Wiederherstellungscodes, feste Rollen, Sys-Benutzer/Organisation/Audit, Logo, Teile der Shell und Info/Handbuch sind jetzt im Teilausbau implementiert (siehe TESTREPORT). AD/Kerberos/OIDC, SMTP, dynamische Rechte, vollständige Sys-Seiten und alle produktiven Integrations-/Abnahmetests bleiben offen. Keine vollständige TA-Konformitätsbehauptung.
