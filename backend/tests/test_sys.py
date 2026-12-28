@@ -434,6 +434,13 @@ def test_samba_kerberos_end_to_end(env,tmp_path,monkeypatch):
         ctx=gssapi.SecurityContext(name=gssapi.Name("HTTP@portal.example.org",gssapi.NameType.hostbased_service),
              creds=gssapi.Credentials(creds),usage="initiate",mech=spnego,flags=[gssapi.RequirementFlag.mutual_authentication])
         return ctx,ctx.step()
+    # First verify the native context independently so a regression reports its
+    # specific phase, without logging any credential/key bytes.
+    ctx,raw=ticket("direct.test")
+    username,out=kerberos.accept(raw,"HTTP/portal.example.org@"+realm,realm)
+    assert username=="direct.test" and out
+    ctx.step(out)
+    assert ctx.complete
     with TestClient(create_app(settings),base_url=ORIGIN) as ad:
         for name in ("direct.test","nested.test"):
             ctx,raw=ticket(name)

@@ -39,3 +39,5 @@ CI 0.2.0 (erster Lauf, 52259800400): PostgreSQL-Backend, Frontend und Frontend-I
 - Nicht getestet: echter Windows-/Terminalserver-Browser, Produktiv-AD, produktive TLS-Proxies, Compose mit ClamAV und PMG 9.1. Keine Produktionsabnahme.
 
 Erster Kerberos-CI-Lauf 52269137124: beide Images und Frontend bestanden; PostgreSQL-Replay-Test und Samba-Keytab-Parser fehlgeschlagen. Korrektur: explizites INSERT RETURNING statt treiberabhängigem rowcount; MIT-Keytab-v2-Record-Padding/Heimdal-Erweiterung und EOF-Markierung berücksichtigen. Neue CI erforderlich.
+
+Zweiter Kerberos-CI-Lauf 52269712748: PostgreSQL, Frontend und beide Images bestanden; Samba-Keytab mit AES128/256 erkannt. Native SPNEGO-Ticketannahme scheiterte noch, GSSAPI-Acceptor an die Recruiting-Referenz angepasst (Kerberos-Prüfung des ausgehandelten Mechanismus bleibt zwingend), Test der nativen Verbindung separat ergänzt. Neue CI erforderlich.

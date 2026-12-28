@@ -130,17 +130,20 @@ def accept(token,spn,realm):
     import gssapi
     try:
         name=gssapi.Name(spn,gssapi.NameType.kerberos_principal)
-        creds=gssapi.Credentials(name=name,usage="accept",store={"keytab":str(keytab_path())},
-                                 mechs=[gssapi.OID.from_int_seq(KRB5)])
+        # SPNEGO is a negotiation wrapper around Kerberos. Let GSSAPI acquire the
+        # service-specific acceptor credential, then enforce the negotiated mechanism.
+        creds=gssapi.Credentials(name=name,usage="accept",store={"keytab":str(keytab_path())})
         ctx=gssapi.SecurityContext(creds=creds,usage="accept")
         out=ctx.step(token)
-        if not ctx.complete or ctx.mech.dotted_form!=KRB5: raise Rejected()
+        if not ctx.complete: raise Rejected("incomplete")
+        if ctx.mech is None or ctx.mech.dotted_form!=KRB5: raise Rejected("not_kerberos")
         user,sep,user_realm=str(ctx.initiator_name).rpartition("@")
         if not sep or user_realm!=realm or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}",user):
-            raise Rejected()
+            raise Rejected("invalid_principal")
         return user.lower(), out
-    except gssapi.exceptions.GSSError:
-        raise Rejected() from None
+    except gssapi.exceptions.GSSError as exc:
+        # Numeric GSSAPI codes only, not untrusted native text, ticket or principal.
+        raise Rejected("gssapi_error",exc.maj_code,exc.min_code) from None
 
 def register(db,token):
     """Atomic across workers; MIT replay protection remains enabled as well."""
