@@ -1,6 +1,6 @@
 # Datenschutzdokumentation
 
-Beitrag zum Verarbeitungsverzeichnis, technische und organisatorische Maßnahmen (TOM) und Löschkonzept (TA-X06). Stand 0.4.4. Entwurf; Rechtsgrundlage, Fristen und Beteiligung der Mitarbeitervertretung legt der Verantwortliche fest.
+Beitrag zum Verarbeitungsverzeichnis, technische und organisatorische Maßnahmen (TOM) und Löschkonzept (TA-X06). Stand 0.4.5. Entwurf; Rechtsgrundlage, Fristen und Beteiligung der Mitarbeitervertretung legt der Verantwortliche fest.
 
 ## 1. Verarbeitung
 
@@ -33,7 +33,7 @@ Zieladressen können personenbezogene Bestandteile enthalten, zum Beispiel Kennu
 
 ## 3. Risiken und Bewertung
 
-Die Anwendung könnte zeigen, welche Domains in E-Mails vorkommen, aber nicht, an wen sie gingen. Öffnungen werden ohne Person gezählt. Eine Leistungs- oder Verhaltenskontrolle ist nicht vorgesehen. Ob eine Datenschutz-Folgenabschätzung nötig ist, entscheidet der Verantwortliche.
+Die Anwendung könnte zeigen, welche Domains in E-Mails vorkommen, aber nicht, an wen sie gingen. Öffnungen werden ohne Person gezählt. Eine Leistungs- oder Verhaltenskontrolle ist nicht vorgesehen. Bilder von fremden Servern bleiben in E-Mails in der Voreinstellung erhalten. Lädt das E-Mail-Programm sie, erfährt der fremde Server IP-Adresse und Zeitpunkt des Öffnens, wie bei E-Mails ohne linkprotect. Das Gateway kann diese Bilder entfernen (`remote_images`). Ob eine Datenschutz-Folgenabschätzung nötig ist, entscheidet der Verantwortliche.
 
 ## 4. Offene Punkte
 

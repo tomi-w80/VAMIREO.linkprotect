@@ -1,6 +1,6 @@
 # Entwicklungsplan
 
-Stand 28.12.2026, Version 0.4.4.
+Stand 28.12.2026, Version 0.4.5.
 
 | Phase | Ergebnis | Stand |
 |---|---|---|
@@ -9,7 +9,7 @@ Stand 28.12.2026, Version 0.4.4.
 | 0.3 | Fachoberfläche, Rollen, E-Mail, Benachrichtigungen, Handbuch, App, Betriebsskripte | in `main`; Abnahme und Tag offen |
 | 0.4 | E-Mails im Proxmox Mail Gateway umschreiben, mit Testmodus, Entschärfen bei Fehlern und Rückweg | in `main`; Pilot mit einem Postfach läuft |
 | 0.5 | Abnahme in der Zielumgebung: echtes AD, Terminalserver, Geräte, ZAP, Datenschutz, Bildschirmfotos | offen |
-| später | Gemeinsame Anmeldung (OpenID Connect) | wartet auf den zentralen Anmeldedienst (TA-OE-11) |
+| später | Gemeinsame Anmeldung (OpenID Connect) | derzeit nicht notwendig (Entscheidung vom 28.12.2026) |
 | 1.0 | Produktion | nach vollständiger Abnahme und Freigabe |
 
 Am laufenden Mail-Gateway wird bis zur gesonderten Freigabe nichts geändert.
