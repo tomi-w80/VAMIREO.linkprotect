@@ -1,4 +1,5 @@
-# Mit compose.yaml und compose.ldap.yaml verwenden; die Datei bleibt auf dem Docker-Host.
+# Zusaetzlich zu compose.yaml verwenden; die Datei bleibt auf dem Docker-Host.
+# In .env eintragen: COMPOSE_FILE=compose.yaml:compose.kerberos.yaml
 services:
   backend:
     secrets:

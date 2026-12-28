@@ -9,3 +9,4 @@ deploy/test-ad/certs/
 
 secrets/
 **/*.keytab
+backups/

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
-from app import service
+from app import service, settings_store
 from app.admin_api import PAGE, audit_page, day, iso
 from app.authn.accounts import audit
 from app.deps import Ctx, Deps
@@ -53,7 +53,12 @@ def router(deps: Deps) -> APIRouter:
             .all()
         )
         soon = now() + timedelta(days=3)
+        limits = settings_store.load(ctx.db)
         return {
+            "approval_days": {
+                "default": min(limits.approval_default_days, limits.approval_max_days),
+                "max": limits.approval_max_days,
+            },
             "status": {name: counts.get(name, 0) for name in service.STATUSES},
             "expiring_approvals": ctx.db.scalar(
                 select(func.count())

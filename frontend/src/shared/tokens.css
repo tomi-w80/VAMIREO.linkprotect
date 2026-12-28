@@ -1,0 +1,82 @@
+/*
+ * Einzige Stelle für Farben und Maße (TA-F03), genutzt von Anwendung und Warnportal.
+ * data-theme setzt public/app/theme-init.js vor dem ersten Zeichnen. Keine externen Schriften.
+ */
+:root {
+  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* Kopfzeile und Navigation sind in beiden Farbschemata gleich. */
+  --nav: #51416f;
+  --nav-deep: #392b54;
+  --nav-active: #332645;
+  --nav-line: #b6acc8;
+  --nav-text: #ffffff;
+  --header: #20252b;
+  --header-line: #3b4650;
+  --header-text: #ffffff;
+  --header-muted: #d4dce4;
+  --count: #b3261e;
+  --logo-bg: #ffffff;
+
+  --brand: #00646b;
+  --brand-hover: #005059;
+  --brand-text: #ffffff;
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #eef2f7;
+  --border: #d5dce6;
+  --control: #76859a;
+  --text: #16212f;
+  --muted: #526071;
+  --focus: #1f6fd6;
+  --chart: #0069b4;
+  --chart-active: #004a80;
+  --grid: #e3e8ef;
+
+  --ok-bg: #e6f6ef;
+  --ok: #12623e;
+  --warn-bg: #fff4dc;
+  --warn: #7a4b00;
+  --err-bg: #fdeceb;
+  --err: #a21c14;
+  --danger: #a21c14;
+  --info-bg: #e7f0fc;
+  --info: #164a8c;
+  --mark: #ffe28a;
+  --mark-text: #16212f;
+  --backdrop: rgb(0 0 0 / 55%);
+
+  --radius: 8px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 2px rgb(16 32 64 / 6%), 0 4px 16px rgb(16 32 64 / 6%);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --brand: #8ddadd;
+  --brand-hover: #b7eced;
+  --brand-text: #13252b;
+  --bg: #161b20;
+  --surface: #1e252e;
+  --surface-2: #27303a;
+  --border: #36424e;
+  --control: #8292a5;
+  --text: #e6ecf3;
+  --muted: #a9b8c9;
+  --focus: #6aa8ff;
+  --chart: #5aa2e6;
+  --chart-active: #a5cdf5;
+  --grid: #2f3a45;
+
+  --ok-bg: #12352a;
+  --ok: #8fe0bb;
+  --warn-bg: #3a2c0c;
+  --warn: #f5cf7a;
+  --err-bg: #3d1715;
+  --err: #ffaaa3;
+  --info-bg: #142a45;
+  --info: #a8cbff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 25%);
+  color-scheme: dark;
+}

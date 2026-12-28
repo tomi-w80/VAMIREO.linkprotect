@@ -1,0 +1,35 @@
+body {
+  margin: 0;
+  font:
+    16px/1.6 system-ui,
+    "Segoe UI",
+    sans-serif;
+  background: #f4f6f9;
+  color: #16212f;
+}
+main {
+  max-width: 32rem;
+  margin: 12vh auto;
+  padding: 24px;
+  text-align: center;
+}
+img {
+  background: #fff;
+  border-radius: 16px;
+}
+a {
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+  padding: 0 20px;
+  border-radius: 6px;
+  background: #00646b;
+  color: #fff;
+  text-decoration: none;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #161b20;
+    color: #e6ecf3;
+  }
+}

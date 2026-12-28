@@ -1,147 +1,141 @@
-import {test,expect} from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-const admin={id:"a".repeat(48),username:"admin.test",display_name:"Testverwaltung",role:"sys_admin",source:"local",active:true,mfa:true,password_change_required:false};
-const reviewer={...admin,id:"b".repeat(48),username:"reviewer.test",display_name:"Testprüfung",role:"reviewer"};
-const auth=(user=admin,stage="active")=>({stage,user,csrf:"f".repeat(64),permissions:[]});
-test("Sys shell: organizational logo and roles, restricted navigation",async({page})=>{
- await page.route("**/api/auth/session",r=>r.fulfill({json:auth()}));
- await page.route("**/api/branding",r=>r.fulfill({json:{name:"Testorganisation",short_name:"Test",has_logo:false}}));
- await page.route("**/api/sys/users",r=>r.fulfill({json:[admin,reviewer]}));
- await page.route("**/api/sys/roles",r=>r.fulfill({json:[{id:"sys_admin",label:"Systemadministration",permissions:["sys.users.read"]}]}));
- await page.route("**/api/sys/organization",r=>r.fulfill({json:{name:"Testorganisation",short_name:"Test",address:"",phone:"",email:"",website:"",has_logo:false}}));
- await page.goto("/app");
- await expect(page.getByRole("heading",{name:"Benutzer",exact:true})).toBeVisible();
- await expect(page.getByText("Testverwaltung",{exact:true})).toBeVisible();
- await expect(page.getByRole("combobox",{name:"Rolle für admin.test"})).toBeDisabled();
- await expect(page.getByRole("button",{name:"Links und Freigaben"})).toHaveCount(0);
- expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze()).violations).toEqual([]);
- await page.getByRole("button",{name:"Rollen und Rechte",exact:true}).click();
- await expect(page.getByRole("heading",{name:"Rollen und Rechte"})).toBeVisible();
- await page.getByRole("button",{name:"Organisation",exact:true}).last().click();
- await expect(page.getByRole("heading",{name:"Organisationslogo"})).toBeVisible();
- await expect(page.getByRole("button",{name:"Auf Produktlogo zurücksetzen"})).toBeDisabled();
-});
-test("Local setup: password change and enrollment without shell",async({page})=>{
- await page.route("**/api/auth/windows/status",r=>r.fulfill({json:{enabled:false,auto_login:false}}));
- await page.route("**/api/branding",r=>r.fulfill({json:{name:"",has_logo:false}}));
- await page.route("**/api/auth/session",r=>r.fulfill({status:401,json:{detail:"Bitte anmelden."}}));
- await page.route("**/api/auth/login",r=>r.fulfill({json:auth(admin,"password_change")}));
- await page.route("**/api/auth/password",r=>r.fulfill({json:auth(admin,"mfa_setup")}));
- await page.route("**/api/auth/mfa/setup",r=>r.fulfill({json:{manual_key:"TESTSECRET"}}));
- await page.route("**/api/auth/mfa/qr",r=>r.fulfill({status:404}));
- await page.route("**/api/auth/mfa/confirm",r=>r.fulfill({json:{...auth(),recovery_codes:["fake-test-code"]}}));
- await page.route("**/api/sys/users",r=>r.fulfill({json:[admin]}));
- await page.goto("/app");
- await page.getByLabel("Benutzername").fill("admin.test");
- await page.getByLabel("Passwort",{exact:true}).fill("example-test-pass");
- await page.getByRole("button",{name:"Anmelden",exact:true}).click();
- await expect(page.getByRole("heading",{name:"Passwort ändern"})).toBeVisible();
- await page.getByLabel("Aktuelles Passwort").fill("example-test-pass");
- await page.getByLabel("Neues Passwort",{exact:true}).fill("changed-test-pass");
- await page.getByLabel("Neues Passwort wiederholen").fill("changed-test-pass");
- await page.getByRole("button",{name:"Bestätigen"}).click();
- await expect(page.getByRole("heading",{name:"Zwei-Faktor einrichten"})).toBeVisible();
- await page.getByRole("button",{name:"Einrichtung starten"}).click();
- await page.getByLabel("Einmalcode").fill("123456");
- await page.getByRole("button",{name:"Bestätigen"}).click();
- await expect(page.getByRole("heading",{name:"Wiederherstellungscodes"})).toBeVisible();
- await page.getByRole("checkbox").check();
- await page.getByRole("button",{name:"Weiter zur Anwendung"}).click();
- await expect(page.getByRole("heading",{name:"Benutzer",exact:true})).toBeVisible();
-});
-test("Reviewer on mobile dark mode has no Sys entries",async({page})=>{
- await page.setViewportSize({width:360,height:740});
- await page.emulateMedia({colorScheme:"dark"});
- await page.route("**/api/auth/session",r=>r.fulfill({json:auth(reviewer)}));
- await page.route("**/api/branding",r=>r.fulfill({json:{name:"Test",has_logo:false}}));
- await page.route("**/api/work/links",r=>r.fulfill({json:[]}));
- await page.goto("/app");
- await expect(page.getByRole("heading",{name:"Links und Freigaben"})).toBeVisible();
- expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze()).violations).toEqual([]);
- await page.getByRole("button",{name:"Navigation öffnen"}).click();
- await expect(page.getByRole("navigation",{name:"Hauptnavigation"})).toBeVisible();
- await expect(page.getByRole("button",{name:"Benutzer",exact:true})).toHaveCount(0);
- expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-});
-test("AD settings test and save without exposing the stored password",async({page})=>{
- const cfg={enabled:false,host:"",security:"ldaps",base_dn:"",bind_dn:"",access_group_dn:"",ca_certificates_pem:"",revision:1,has_bind_password:true};
- await page.route("**/api/auth/session",r=>r.fulfill({json:auth()}));
- await page.route("**/api/branding",r=>r.fulfill({json:{name:"Test",has_logo:false}}));
- await page.route("**/api/sys/users",r=>r.fulfill({json:[admin,reviewer]}));
- await page.route("**/api/sys/ldap/test",r=>{
-   expect(r.request().postDataJSON().bind_password).toBeNull();
-   return r.fulfill({json:{server:"dc.example.test",tls_version:"TLSv1.3",base_dn_found:true,group_found:true}});
- });
- await page.route("**/api/sys/ldap",r=>r.request().method()==="PUT"?r.fulfill({json:{...cfg,...r.request().postDataJSON(),revision:2}}):r.fulfill({json:cfg}));
- await page.goto("/app");
- await page.getByRole("button",{name:"AD / LDAP",exact:true}).click();
- await expect(page.getByRole("heading",{name:"Active Directory / LDAP"})).toBeVisible();
- await expect(page.getByLabel("Bind-Passwort",{exact:true})).toHaveValue("");
- await page.getByLabel("Domänencontroller (DNS-Name)").fill("dc.example.test");
- await page.getByLabel("Base-DN",{exact:true}).fill("DC=example,DC=test");
- await page.getByLabel("Bind-DN (Dienstkonto, nur Leserechte)").fill("CN=service,DC=example,DC=test");
- await page.getByLabel("Zugangsgruppe (genau ein Gruppen-DN)").fill("CN=Linkprotect,DC=example,DC=test");
- await page.getByRole("button",{name:"Verbindung testen"}).click();
- await expect(page.getByRole("status")).toContainText("Verbindung erfolgreich");
- expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze()).violations).toEqual([]);
- await page.getByRole("button",{name:"Konfiguration speichern"}).click();
- await expect(page.getByRole("status")).toContainText("Konfiguration gespeichert");
+import { expect, test, type Route } from "@playwright/test";
+import { admin, API, expectAccessible, mockApi, reviewer, session } from "./mock";
+
+test("Erstanmeldung: Passwort, Zwei-Faktor und Wiederherstellungscodes vor der Anwendung", async ({
+  page,
+}) => {
+  await mockApi(page, null, {
+    "POST /api/auth/login": session(admin, "password_change"),
+    "POST /api/auth/password": session(admin, "mfa_setup"),
+    "POST /api/auth/mfa/setup": { manual_key: "TESTSECRET" },
+    "GET /api/auth/mfa/qr": (r: Route) => r.fulfill({ status: 404 }),
+    "POST /api/auth/mfa/confirm": { ...session(admin), recovery_codes: ["fake-test-code"] },
+  });
+  await page.goto("/app/");
+  await expect(page.getByRole("heading", { name: "Anmelden" })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByLabel("Benutzername").fill("admin.test");
+  await page.getByLabel("Passwort", { exact: true }).fill("example-test-pass");
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Passwort ändern" })).toBeVisible();
+  await expect(page.getByLabel("Aktuelles Passwort")).toHaveValue("");
+  await page.getByLabel("Aktuelles Passwort").fill("example-test-pass");
+  await page.getByLabel("Neues Passwort", { exact: true }).fill("changed-test-pass");
+  await page.getByLabel("Neues Passwort wiederholen").fill("changed-test-pass");
+  await page.getByRole("button", { name: "Bestätigen" }).click();
+  await page.getByRole("button", { name: "Einrichtung starten" }).click();
+  await page.getByLabel("Einmalcode").fill("123456");
+  await page.getByRole("button", { name: "Bestätigen" }).click();
+  await expect(page.getByRole("heading", { name: "Wiederherstellungscodes" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button")).toHaveCount(0);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Weiter zur Anwendung" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Benutzer" })).toBeVisible();
 });
 
-test("AD reviewer settings cannot change local password",async({page})=>{
- const ad={...reviewer,source:"ad",mfa:false};
- await page.route("**/api/auth/session",r=>r.fulfill({json:auth(ad)}));
- await page.route("**/api/branding",r=>r.fulfill({json:{name:"Test",has_logo:false}}));
- await page.route("**/api/work/links",r=>r.fulfill({json:[]}));
- await page.goto("/app");
- await page.getByRole("button",{name:"Benutzereinstellungen",exact:true}).click();
- await expect(page.getByRole("heading",{name:"AD-Konto",exact:true})).toBeVisible();
- await expect(page.getByRole("button",{name:"Passwort ändern"})).toHaveCount(0);
- await expect(page.getByRole("button",{name:"AD / LDAP",exact:true})).toHaveCount(0);
+test("Windows-Anmeldung: automatischer Versuch fällt zurück, Abmelden verhindert den nächsten", async ({
+  page,
+}) => {
+  let attempts = 0;
+  await mockApi(page, null, {
+    "/api/auth/windows/status": { enabled: true, auto_login: true },
+    "POST /api/auth/windows": (r: Route) => {
+      expect(r.request().headers()["x-vamireo-login"]).toBe("1");
+      attempts++;
+      return attempts === 1
+        ? r.fulfill({ status: 401, json: { detail: "Fehlgeschlagen." } })
+        : r.fulfill({ json: { ...session({ ...reviewer, source: "ad" }), auth_method: "kerberos" } });
+    },
+    "POST /api/auth/logout": { ok: true },
+  });
+  await page.goto("/app/");
+  await expect(page.getByRole("alert")).toContainText("Windows-Anmeldung fehlgeschlagen");
+  await page.getByRole("button", { name: "Mit Windows-Anmeldung anmelden" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
+  await page.getByRole("button", { name: "Profilmenü" }).click();
+  await expect(page.getByText("AD-Konto (Windows-Anmeldung)")).toBeVisible();
+  await page.getByRole("button", { name: "Abmelden" }).click();
+  await expect(page.getByRole("button", { name: "Mit Windows-Anmeldung anmelden" })).toBeEnabled();
+  // React führt Effekte in der Entwicklungsumgebung doppelt aus; gezählt wird trotzdem nur ein Versuch.
+  expect(attempts).toBe(2);
 });
-test("Windows auto login falls back; successful manual Windows login and logout suppress reentry",async({page})=>{
- const windowsUser={...reviewer,source:"ad",role:"reviewer"};
- let attempts=0;
- await page.route("**/api/branding",r=>r.fulfill({json:{name:"Test",has_logo:false}}));
- await page.route("**/api/auth/session*",r=>r.fulfill({status:401,json:{detail:"Bitte anmelden."}}));
- await page.route("**/api/auth/windows/status",r=>r.fulfill({json:{enabled:true,auto_login:true}}));
- await page.route("**/api/auth/windows",r=>{
-  expect(r.request().headers()["x-vamireo-login"]).toBe("1");
-  attempts++;
-  return attempts===1?r.fulfill({status:401,json:{detail:"Fehlgeschlagen."}}):r.fulfill({json:{...auth(windowsUser),auth_method:"kerberos"}});
- });
- await page.route("**/api/auth/logout",r=>r.fulfill({json:{ok:true}}));
- await page.route("**/api/work/links",r=>r.fulfill({json:[]}));
- await page.goto("/app");
- await expect(page.getByRole("alert")).toContainText("Windows-Anmeldung fehlgeschlagen");
- await expect(page.getByRole("button",{name:"Anmelden",exact:true})).toBeEnabled();
- await page.getByRole("button",{name:"Mit Windows-Anmeldung anmelden"}).click();
- await expect(page.getByRole("heading",{name:"Links und Freigaben"})).toBeVisible();
- await page.getByRole("button",{name:"Profilmenü"}).click();
- await page.getByRole("button",{name:"Abmelden"}).click();
- await expect(page.getByRole("button",{name:"Mit Windows-Anmeldung anmelden"})).toBeEnabled();
- expect(attempts).toBe(2);
+
+test("AD-Konto: kein lokales Passwort und kein lokaler zweiter Faktor", async ({ page }) => {
+  await mockApi(page, { ...reviewer, source: "ad", mfa: false });
+  await page.goto("/app/einstellungen");
+  await expect(page.getByRole("heading", { name: "AD-Konto", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Passwort ändern" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Zwei-Faktor-Anmeldung" })).toHaveCount(0);
 });
-test("Sys Windows settings show metadata and update without key material",async({page})=>{
- const cfg={enabled:false,auto_login:false,realm:"EXAMPLE.TEST",revision:1,active:false,service_principal:"HTTP/portal.example.org@EXAMPLE.TEST",entries:[{principal:"HTTP/portal.example.org@EXAMPLE.TEST",kvno:2,enctype:18,enctype_name:"AES256-SHA1",strong:true}],problems:[]};
- await page.route("**/api/auth/session",r=>r.fulfill({json:auth()}));
- await page.route("**/api/branding",r=>r.fulfill({json:{name:"Test",has_logo:false}}));
- await page.route("**/api/sys/users",r=>r.fulfill({json:[admin]}));
- let current=cfg;
- await page.route("**/api/sys/kerberos",r=>{
-  if(r.request().method()==="PUT"){
-   const body=r.request().postDataJSON();expect(body).toEqual({enabled:true,auto_login:true,realm:"EXAMPLE.TEST",revision:1});
-   current={...cfg,...body,active:true,revision:2};
-  }
-  return r.fulfill({json:current});
- });
- await page.goto("/app");
- await page.getByRole("button",{name:"Windows-Anmeldung",exact:true}).click();
- await expect(page.getByRole("heading",{name:"Keytab-Status"})).toBeVisible();
- await expect(page.getByText("AES256-SHA1 (18)")).toBeVisible();
- await page.getByLabel("Windows-Anmeldung aktivieren").check();
- await page.getByLabel("Automatische Anmeldung versuchen").check();
- await page.getByRole("button",{name:"Speichern"}).click();
- await expect(page.getByText("Windows-Konfiguration gespeichert.")).toBeVisible();
- await expect(page.getByText("Windows-Anmeldung eingerichtet",{exact:true})).toBeVisible();
+
+test("Verzeichnisdienst testen und speichern, ohne das gespeicherte Passwort zu zeigen", async ({ page }) => {
+  await mockApi(page, admin, {
+    "POST /api/sys/ldap/test": (r: Route) => {
+      expect(r.request().postDataJSON().bind_password).toBeNull();
+      return r.fulfill({ json: { server: "dc.example.test", tls_version: "TLSv1.3" } });
+    },
+    "PUT /api/sys/ldap": (r: Route) =>
+      r.fulfill({
+        json: { ...(API["/api/sys/ldap"] as object), ...r.request().postDataJSON(), revision: 2 },
+      }),
+  });
+  await page.goto("/app/sys/ldap");
+  await expect(page.getByLabel("Bind-Passwort", { exact: true })).toHaveValue("");
+  await page.getByLabel("Domänencontroller (DNS-Name)").fill("dc.example.test");
+  await page.getByRole("button", { name: "Verbindung testen" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Verbindung erfolgreich" })).toBeVisible();
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Konfiguration gespeichert.")).toBeVisible();
+});
+
+test("Benutzer bearbeiten: eigenes Konto geschützt, Startpasswort einmalig sichtbar", async ({ page }) => {
+  let sent: unknown;
+  const path = "/api/sys/users/" + reviewer.id;
+  await mockApi(page, admin, {
+    [`POST ${path}/reset-password`]: { password: "einmal-angezeigt" },
+    [`PUT ${path}`]: (r: Route) => {
+      sent = r.request().postDataJSON();
+      return r.fulfill({ json: reviewer });
+    },
+  });
+  await page.goto("/app/sys/benutzer");
+  await expect(page.getByText("Eigenes Konto")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bearbeiten admin.test" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Bearbeiten reviewer.test" }).click();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Passwort zurücksetzen" }).click();
+  await expect(page.getByText("einmal-angezeigt")).toBeVisible();
+  await page.getByLabel("Rolle", { exact: true }).selectOption("none");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Konto reviewer.test gespeichert.")).toBeVisible();
+  expect(sent).toMatchObject({ role: "none", active: true });
+});
+
+test("Rolle anlegen: Rechte nur aus dem gewählten Bereich", async ({ page }) => {
+  let sent: unknown;
+  await mockApi(page, admin, {
+    "POST /api/sys/roles": (r: Route) => {
+      sent = r.request().postDataJSON();
+      return r.fulfill({ json: {} });
+    },
+  });
+  await page.goto("/app/sys/rollen");
+  await page.getByRole("button", { name: "Rolle anlegen" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Revision");
+  await page.getByLabel("Übersicht und Links sehen").check();
+  await page.getByLabel("Bereich").selectOption("sys");
+  await expect(page.getByLabel("Übersicht und Links sehen")).toHaveCount(0);
+  await page.getByLabel("Audit-Protokoll sehen").check();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Rolle „Revision“ gespeichert.")).toBeVisible();
+  expect(sent).toEqual({ name: "Revision", description: "", area: "sys", permissions: ["sys.audit.read"] });
+});
+
+test("Abgelaufene Sitzung führt zur Anmeldung", async ({ page }) => {
+  await mockApi(page, admin, {
+    "/api/sys/audit": (r: Route) => r.fulfill({ status: 401, json: { detail: "Bitte anmelden." } }),
+  });
+  await page.goto("/app/sys/audit");
+  await expect(page.getByRole("heading", { name: "Anmelden" })).toBeVisible();
 });
