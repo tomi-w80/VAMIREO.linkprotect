@@ -1,0 +1,3 @@
+# Benutzerhandbuch – Entwicklungsstand 0.1.0, 28.12.2026
+
+Nur Testbetrieb. Link aus einer fiktiven Testmail öffnen. Das Warnportal zeigt eine entschärfte Ziel-Domain. „Prüfung bei der IT anfordern“ merkt den Link zur Prüfung vor (keine E-Mail in dieser Version). „Status aktualisieren“ prüft später erneut. Ein freigegebener Link kann nur nach Bestätigung bewusst geöffnet werden. Sperre oder abgelaufene Referenz verhindern die Freigabe. Abbrechen beendet den Aufruf, ohne die externe Webseite zu laden. Auch freigegebene Webseiten können gefährlich sein. Niemals vertrauliche Daten auf unbekannten Webseiten eingeben.
