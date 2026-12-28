@@ -23,10 +23,11 @@ Nicht Bestandteil der ersten Phase: Live-Webseitenanalyse, QR-Code-/Anhangserken
 
 ## Abweichungen von VAMIREO.sys zur Freigabe
 
-Diese Abweichungen von MUSS-Vorgaben sind umgesetzt, aber **noch nicht freigegeben** (LP-OE09).
+Diese Abweichungen von MUSS-Vorgaben sind umgesetzt. A-04 ist freigegeben (28.12.2026), A-01 bis A-03 sind **noch nicht freigegeben** (LP-OE09).
 
 | Nr. | Vorgabe | Abweichung | Begründung |
 |---|---|---|---|
 | A-01 | TA-SSO01 bis SSO10: gemeinsame Anmeldung | fehlt | Der zentrale Anmeldedienst existiert noch nicht. LDAP und Windows-Anmeldung sind vorhanden. |
 | A-02 | TA-M08: öffentliche Basisadresse in Sys → Einstellungen | steht nur in `.env`, in Sys sichtbar | Zugestellte Links, Sitzungen und Windows-Anmeldung hängen an dieser Adresse. Ein Tippfehler in der Oberfläche würde die Anmeldung für alle sperren. |
 | A-03 | TA-X02: Quarantäne bei Virenbefund | Datei wird abgewiesen und nicht gespeichert | Es gibt nur Logo und Profilbild. Eine Aufbewahrung schadhafter Bilder hätte keinen Nutzen. |
+| A-04 | TA-M01: E-Mail-Versand nur mit STARTTLS oder SMTPS | zusätzlich unverschlüsselt an ein internes Relay, nur nach Bestätigung und ohne Anmeldung | Manche Mailserver sind nur intern über Port 25 erreichbar. VAMIREO.recruiting verfährt ebenso. Vorgabe bleibt STARTTLS; es werden keine Zugangsdaten übertragen, und E-Mails enthalten nie die Adresse eines geschützten Links. |

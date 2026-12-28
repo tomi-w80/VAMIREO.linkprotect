@@ -1,6 +1,6 @@
 # Architektur
 
-Stand 0.4.2. Grundlage sind VAMIREO.sys (Fassung 1.3) und die Grundausstattung aus VAMIREO.recruiting.
+Stand 0.4.3. Grundlage sind VAMIREO.sys (Fassung 1.3) und die Grundausstattung aus VAMIREO.recruiting.
 
 ## 1. Dienste
 
@@ -60,7 +60,7 @@ Stack: Python 3.12, FastAPI, Pydantic 2, SQLAlchemy 2, Alembic, React 19, TypeSc
 
 ## 6. E-Mail
 
-`queue_mail()` legt Nachrichten in der Datenbank ab, in derselben Transaktion wie der Vorgang. Der Worker reserviert sie befristet und versendet sie. Bricht er ab, übernimmt ein späterer Lauf. E-Mails sind reiner Text.
+`queue_mail()` legt Nachrichten in der Datenbank ab, in derselben Transaktion wie der Vorgang. Der Worker reserviert sie befristet und versendet sie. Bricht er ab, übernimmt ein späterer Lauf. E-Mails sind reiner Text. Verbindungen nutzen STARTTLS oder TLS mit Zertifikatsprüfung. Unverschlüsselt ist nur ein bestätigtes internes Relay ohne Anmeldung (Abweichung A-04); auf STARTTLS folgt nie ein stiller Rückfall.
 
 ## 7. Oberfläche
 

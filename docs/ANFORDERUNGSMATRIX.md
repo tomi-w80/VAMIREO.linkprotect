@@ -1,6 +1,6 @@
 # Anforderungsmatrix
 
-Stand 28.12.2026, Version 0.4.2. **Kein Abnahmenachweis.** Die Anforderungen stehen ausschließlich in [VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), geprüft gegen Fassung 1.3.
+Stand 28.12.2026, Version 0.4.3. **Kein Abnahmenachweis.** Die Anforderungen stehen ausschließlich in [VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), geprüft gegen Fassung 1.3.
 
 - **Umgesetzt:** vorhanden und durch die genannten automatischen Tests oder den Stack-Durchlauf belegt. Die Abnahme durch den Auftraggeber steht aus.
 - **Teilweise / Offen:** der fehlende Teil ist genannt.
@@ -142,7 +142,7 @@ Umgesetzt: 114, Teilweise: 17, Offen: 13, Entfällt: 13, Entscheidung: 12.
 | TA-SSO27 | Teilweise | ADMINISTRATION 4.2; Verteilung in der Zielumgebung offen |
 | TA-I01 | Umgesetzt | `test_avatar` |
 | TA-I02 | Umgesetzt | `test_avatar` |
-| TA-M01 | Umgesetzt | `test_configuration_and_test_mail`; STARTTLS mit eigener CA gegen Mailpit (Simulation) |
+| TA-M01 | Umgesetzt | `test_configuration_and_test_mail`; STARTTLS mit eigener CA gegen Mailpit (Simulation). Internes Relay ohne Verschlüsselung: `test_internal_relay_needs_confirmation_and_never_logs_in` (Abweichung A-04, freigegeben) |
 | TA-M02 | Umgesetzt | `test_configuration_and_test_mail` |
 | TA-M03 | Umgesetzt | `test_retry_then_failed_with_hint_to_admin`, `test_interrupted_delivery_is_resumed` |
 | TA-M04 | Umgesetzt | `mail/outbox.queue_mail` |

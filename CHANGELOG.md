@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.3] – 2026-12-28
+
+### Hinzugefügt
+- E-Mail-Versand über ein internes Relay ohne Verschlüsselung (Port 25). Die Administration muss bestätigen, dass der Mailserver nur im internen Netz erreichbar ist. Eine Anmeldung ist dabei nicht möglich, damit keine Zugangsdaten im Klartext übertragen werden.
+
 ## [0.4.2] – 2026-12-28
 
 ### Behoben
