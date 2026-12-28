@@ -104,7 +104,7 @@ def router(deps: Deps) -> APIRouter:
             "items": [
                 {
                     "id": link.id,
-                    "domain": service.defang(link.host),
+                    "domain": link.host,
                     "secure": link.scheme == "https",
                     "status": state,
                     "requested_by": asked.get(link.id, []),
@@ -127,7 +127,7 @@ def router(deps: Deps) -> APIRouter:
         link = existing(ctx, link_id)
         audit(ctx.db, "link_inspected", link.id, ctx.user.id, area="work")
         ctx.db.commit()
-        return {"defanged_url": service.defang(service.target(settings, link))}
+        return {"url": service.target(settings, link)}
 
     @api.post("/links/{link_id}/decision")
     def decision(link_id: str, body: LinkDecision, ctx: Ctx = Depends(guard("link.decide"))):
@@ -160,7 +160,7 @@ def router(deps: Deps) -> APIRouter:
             "items": [
                 {
                     "id": d.url_hash,
-                    "domain": service.defang(d.host),
+                    "domain": d.host,
                     "action": d.action,
                     "note": d.note,
                     "decided_by": people.get(d.decided_by or ""),
@@ -181,7 +181,7 @@ def router(deps: Deps) -> APIRouter:
     def rule_out(rule: Rule, people: dict[str, str]) -> dict:
         return {
             "host": rule.host,
-            "domain": service.defang(rule.host),
+            "domain": rule.host,
             "action": rule.action,
             "note": rule.note,
             "created_by": people.get(rule.created_by or ""),
@@ -281,7 +281,7 @@ def router(deps: Deps) -> APIRouter:
         return {
             "totals": {m: sum(row[m] for row in series) for m in METRICS},
             "series": series,
-            "top_domains": [{"domain": service.defang(host), "count": n} for host, n in top],
+            "top_domains": [{"domain": host, "count": n} for host, n in top],
         }
 
     @api.get("/audit")

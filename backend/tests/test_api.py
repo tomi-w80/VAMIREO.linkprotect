@@ -39,7 +39,7 @@ def test_flow(env):
     assert c.post("/api/gateway/links", json={"urls": ["https://example.org"]}).status_code == 401
     token = registered(c)
     r = c.post("/api/link/status", json=token)
-    assert r.json() == {"domain": "example[.]org", "status": "review"}
+    assert r.json() == {"domain": "example.org", "status": "review"}
     assert r.headers["cache-control"] == "no-store"
     assert c.post("/api/link/release", json=token).status_code == 403
     assert c.post("/api/link/review", json=token).json()["status"] == "requested"

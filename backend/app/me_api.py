@@ -189,7 +189,7 @@ def router(deps: Deps) -> APIRouter:
         return [
             {
                 "id": link.id,
-                "domain": service.defang(link.host),
+                "domain": link.host,
                 "status": status,
                 "requested_at": iso(asked_at),
                 "expires_at": iso(link.expires_at),

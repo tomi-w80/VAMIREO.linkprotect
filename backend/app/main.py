@@ -94,7 +94,7 @@ def create_app(settings: Settings):
     def link_status(body: TokenInput):
         with db_factory() as db:
             link = load(db, body.token)
-            return {"domain": service.defang(link.host), "status": service.status(db, link)}
+            return {"domain": link.host, "status": service.status(db, link)}
 
     @app.post("/api/link/review")
     def request_review(body: TokenInput, request: Request):
@@ -104,7 +104,7 @@ def create_app(settings: Settings):
             user = db.get(User, user_id) if user_id else None
             result = service.review(db, settings, link, user)
             # `notify` tells the portal whether the person will hear about the decision.
-            return {"domain": service.defang(link.host), "status": result, "notify": user is not None}
+            return {"domain": link.host, "status": result, "notify": user is not None}
 
     @app.post("/api/link/release")
     def release(body: TokenInput):

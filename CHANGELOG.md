@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.4] – 2026-12-28
+
+### Geändert
+- Portal, Linkprüfung, Regeln, Statistik und Benachrichtigungen zeigen Adressen im Klartext, zum Beispiel `www.example.org` statt `www[.]example[.]org`. Sie sind weiterhin nicht anklickbar. In E-Mails bleiben die Klammern.
+- Linkprüfung: „Adresse kopieren“ übernimmt die vollständige Adresse in die Zwischenablage.
+
 ## [0.4.3] – 2026-12-28
 
 ### Hinzugefügt

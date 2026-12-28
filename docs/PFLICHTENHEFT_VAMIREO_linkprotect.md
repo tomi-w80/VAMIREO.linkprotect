@@ -7,7 +7,7 @@ Stand: 28.12.2026 · Entwurf zur Abstimmung
 | ID | Fachanforderung | Stufe |
 |---|---|---|
 | LP-01 | Eingehende externe Links aus Text-/HTML-Mails durch Referenzen auf das eigene Portal ersetzen. Keine externen Ziel-URLs in Token. Fehlerfall: sicher defangen, nie unbearbeitet durchlassen. | MUSS |
-| LP-02 | Portal: entschärfte Domain, Status, verständlicher Warnhinweis, Abbruch, keine automatische Weiterleitung. | MUSS |
+| LP-02 | Portal: Domain im Klartext, aber nicht anklickbar (geändert und freigegeben am 28.12.2026, vorher entschärft), Status, verständlicher Warnhinweis, Abbruch, keine automatische Weiterleitung. | MUSS |
 | LP-03 | Unbekannt standardmäßig sperren; Freigabe anfordern, Prüfung durch fachlich berechtigte IT-Person. Einzelne URL und zeitlich begrenzte Freigaben. | MUSS |
 | LP-04 | Exakte Domain-Whitelist/-Blacklist, Sperre vor Freigabe, erneute Prüfung im Moment der Weiterleitung; HTTP- und nicht unterstützte Ziele gesperrt. | MUSS |
 | LP-05 | Keine externen Cloud-Prüfdienste; optionale lokal gepflegte Bedrohungsdaten und Prüfregeln; keine Live-Fetches zum Start. | MUSS |

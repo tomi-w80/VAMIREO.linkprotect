@@ -6,9 +6,9 @@ Links in E-Mails von außen führen zuerst auf eine Seite Ihrer Organisation. Do
 
 ### 1.1 Was die Seite zeigt
 
-Klicken Sie wie gewohnt auf den Link in der E-Mail. Die Seite nennt die **Ziel-Domain** und den **Freigabestatus**. Punkte in der Adresse stehen in Klammern, zum Beispiel `example[.]org`. So lässt sich die Adresse nicht versehentlich anklicken.
+Klicken Sie wie gewohnt auf den Link in der E-Mail. Die Seite nennt die **Ziel-Domain** und den **Freigabestatus**. Die Domain lässt sich dort nicht anklicken.
 
-Schon in der E-Mail erkennen Sie das Ziel: Neben dem Link oder beim Zeigen mit der Maus steht zum Beispiel `example[.]org`. Lässt sich ein Link gar nicht anklicken und beginnt mit `hxxps://`, wurde er vorsichtshalber entschärft. Wenn Sie ihn brauchen, wenden Sie sich an Ihre IT.
+Schon in der E-Mail erkennen Sie das Ziel: Neben dem Link oder beim Zeigen mit der Maus steht zum Beispiel `example[.]org`. Die Klammern verhindern, dass Ihr E-Mail-Programm daraus wieder einen direkten Link macht. Lässt sich ein Link gar nicht anklicken und beginnt mit `hxxps://`, wurde er vorsichtshalber entschärft. Wenn Sie ihn brauchen, wenden Sie sich an Ihre IT.
 
 | Status | Bedeutung | Was Sie tun können |
 |---|---|---|
@@ -92,7 +92,7 @@ Die Kacheln zeigen offene Anfragen, freigegebene, gesperrte und noch nicht freig
 
 Die Liste zeigt alle geschützten Links mit ihrer Domain. Nach Status und Domain lässt sie sich filtern. „Prüfen“ öffnet einen Link:
 
-1. „Vollständige Adresse anzeigen“ zeigt die entschärfte Zieladresse. Sie ist nicht anklickbar, und das Ansehen wird protokolliert.
+1. „Vollständige Adresse anzeigen“ zeigt die Zieladresse im Klartext. Sie ist nicht anklickbar, und das Ansehen wird protokolliert. „Adresse kopieren“ übernimmt sie in die Zwischenablage. Eine kopierte Adresse führt am Portal vorbei direkt zum Ziel; öffnen Sie sie nur in einer dafür vorgesehenen Umgebung.
 2. Beurteilen Sie die Adresse. Die Anwendung ruft das Ziel nie auf und fragt keine externen Prüfdienste.
 3. Wählen Sie „Freigeben“ mit einer Dauer in Tagen oder „Sperren“.
 

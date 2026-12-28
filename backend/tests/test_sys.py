@@ -165,7 +165,7 @@ def test_reviewer_and_new_user(env):
     assert "secret" not in str(links)
     lid = links[0]["id"]
     inspected = c.post("/api/work/links/" + lid + "/inspect", headers=headers(state)).json()
-    assert inspected["defanged_url"].startswith("hxxps://example[.]org")
+    assert inspected["url"].startswith("https://example.org")
     assert (
         c.post("/api/work/links/" + lid + "/decision", json={"decision": "approve"}, headers=headers(state)).json()[
             "status"

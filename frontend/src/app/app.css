@@ -558,7 +558,8 @@ td.wrap {
   gap: 16px;
   padding-top: 16px;
 }
-.defanged {
+.target-url {
+  user-select: all;
   padding: 12px;
   background: var(--surface-2);
   border-radius: var(--radius-sm);

@@ -62,7 +62,7 @@ def test_request_decide_notify(world):
     admin = world.user("admin.test", "sys_admin")
 
     assert person.post("/api/link/review", {"token": first}) == {
-        "domain": "example[.]org",
+        "domain": "example.org",
         "status": "requested",
         "notify": True,
     }
@@ -72,7 +72,7 @@ def test_request_decide_notify(world):
 
     bell = reviewer.get("/api/me/notifications")
     # One hint per target: the second reference to the same URL stays silent.
-    assert bell["unread"] == 2 and all("example[.]org" in i["text"] for i in bell["items"])
+    assert bell["unread"] == 2 and all("example.org" in i["text"] for i in bell["items"])
     assert admin.get("/api/me/notifications")["unread"] == 0
 
     page = reviewer.get("/api/work/links?status=requested")
@@ -80,7 +80,7 @@ def test_request_decide_notify(world):
     mine = next(i for i in page["items"] if i["requested_by"])
     assert mine["requested_by"] == ["Person.Test"] and "login" not in str(page)
 
-    assert reviewer.post(f"/api/work/links/{mine['id']}/inspect")["defanged_url"].startswith("hxxps://example[.]org/")
+    assert reviewer.post(f"/api/work/links/{mine['id']}/inspect")["url"].startswith("https://example.org/")
     reviewer.post(f"/api/work/links/{mine['id']}/decision", {"decision": "approve", "days": 31}, 400)
     assert (
         reviewer.post(f"/api/work/links/{mine['id']}/decision", {"decision": "approve", "days": 3, "note": "ok"})[
@@ -160,7 +160,7 @@ def test_statistics_without_personal_data(world):
     stats = world.user("stats.test", permissions=["stats.read"]).get("/api/work/stats?days=30")
     assert stats["totals"] == {"registered": 2, "requested": 1, "approved": 0, "denied": 0, "released": 0}
     assert len(stats["series"]) == 30 and stats["series"][-1]["registered"] == 2
-    assert stats["top_domains"] == [{"domain": "example[.]org", "count": 2}]
+    assert stats["top_domains"] == [{"domain": "example.org", "count": 2}]
     assert set(DailyStat.__table__.columns.keys()) == {"day", "metric", "count"}
 
 

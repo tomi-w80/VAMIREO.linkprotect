@@ -4,7 +4,18 @@ import { useSearchParams } from "react-router-dom";
 import { api, query, type Page } from "../../client";
 import { fmtTime, STATUS_NAMES } from "../../format";
 import { useSession } from "../../session";
-import { Dialog, ErrorBox, Field, PageHead, Pager, StatusBadge, Success, Table, useAction } from "../../ui";
+import {
+  Dialog,
+  ErrorBox,
+  Field,
+  Outcome,
+  PageHead,
+  Pager,
+  StatusBadge,
+  Success,
+  Table,
+  useAction,
+} from "../../ui";
 import type { Overview, WorkLink } from "./types";
 
 export default function LinksPage() {
@@ -133,7 +144,12 @@ function Review({
     queryKey: ["overview"],
     queryFn: () => api.get<Overview>("/api/work/overview"),
   }).data?.approval_days;
-  const inspect = useAction(() => api.post<{ defanged_url: string }>(`/api/work/links/${link.id}/inspect`));
+  const inspect = useAction(() => api.post<{ url: string }>(`/api/work/links/${link.id}/inspect`));
+  const copy = useAction((url: string) =>
+    navigator.clipboard.writeText(url).catch(() => {
+      throw new Error("Kopieren nicht möglich. Bitte die Adresse von Hand markieren.");
+    }),
+  );
   const decide = useAction(
     (decision: "approve" | "deny") =>
       api.post(`/api/work/links/${link.id}/decision`, {
@@ -160,7 +176,19 @@ function Review({
           </button>
         </>
       )}
-      {inspect.data && <p className="defanged">{inspect.data.defanged_url}</p>}
+      {inspect.data && (
+        <>
+          <p className="target-url">{inspect.data.url}</p>
+          <button className="secondary" onClick={() => copy.mutate(inspect.data.url)}>
+            Adresse kopieren
+          </button>
+          <Outcome action={copy}>Adresse kopiert.</Outcome>
+          <p className="muted">
+            Diese Adresse führt direkt zum Ziel, ohne Schutz durch das Portal. Öffnen Sie sie nur in einer
+            dafür vorgesehenen Umgebung.
+          </p>
+        </>
+      )}
       <ErrorBox error={inspect.error} />
       {can("link.decide") && (
         <form
