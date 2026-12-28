@@ -1,6 +1,6 @@
 # Anforderungsmatrix
 
-Stand 28.12.2026, Version 0.4.1. **Kein Abnahmenachweis.** Die Anforderungen stehen ausschließlich in [VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), geprüft gegen Fassung 1.3.
+Stand 28.12.2026, Version 0.4.2. **Kein Abnahmenachweis.** Die Anforderungen stehen ausschließlich in [VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), geprüft gegen Fassung 1.3.
 
 - **Umgesetzt:** vorhanden und durch die genannten automatischen Tests oder den Stack-Durchlauf belegt. Die Abnahme durch den Auftraggeber steht aus.
 - **Teilweise / Offen:** der fehlende Teil ist genannt.

@@ -13,6 +13,9 @@ from app.models import LdapConfig
 from .directory import Directory, DirectoryError, DirectorySettings, DirectoryUnavailable
 
 _PREFIX = b"ldap-bind-v1:"
+# Active Directory nimmt das Dienstkonto auch als name@domäne oder DOMÄNE\\name an.
+_ACCOUNT = r"[^@\\/\"\[\]:;|=,+*?<>\x00-\x1f]+"
+_BIND_NAME = re.compile(rf"{_ACCOUNT}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*|[A-Za-z0-9._-]+\\{_ACCOUNT}")
 
 
 class LdapForm(BaseModel):
@@ -57,6 +60,13 @@ def public(cfg):
     } | {"has_bind_password": bool(cfg.bind_password_enc)}
 
 
+def _is_dn(value: str) -> bool:
+    try:
+        return bool(parse_dn(value))
+    except Exception:
+        return False
+
+
 def candidate(form, old, key, require_complete=False):
     values = form.model_dump(exclude={"bind_password", "revision"})
     for k in ("host", "base_dn", "bind_dn", "access_group_dn", "ca_certificates_pem"):
@@ -70,12 +80,12 @@ def candidate(form, old, key, require_complete=False):
         or all(c.isdigit() or c == "." for c in host)
     ):
         raise ValueError("Vollqualifizierten DNS-Namen des Domänencontrollers eingeben (keine IP oder URL).")
-    for k in ("base_dn", "bind_dn", "access_group_dn"):
-        if values[k]:
-            try:
-                parse_dn(values[k])
-            except Exception:
-                raise ValueError("Base-DN, Bind-DN und Gruppen-DN müssen gültige LDAP-DNs sein.") from None
+    if values["base_dn"] and not _is_dn(values["base_dn"]):
+        raise ValueError("Base-DN ist kein gültiger LDAP-DN, zum Beispiel DC=example,DC=org.")
+    if values["bind_dn"] and not _BIND_NAME.fullmatch(values["bind_dn"]) and not _is_dn(values["bind_dn"]):
+        raise ValueError("Dienstkonto als name@domäne, DOMÄNE\\name oder vollständigen Bind-DN eingeben.")
+    if values["access_group_dn"] and not _is_dn(values["access_group_dn"]):
+        raise ValueError("Zugangsgruppe ist kein gültiger LDAP-DN, zum Beispiel CN=Gruppe,DC=example,DC=org.")
     if values["ca_certificates_pem"]:
         try:
             certs = x509.load_pem_x509_certificates(values["ca_certificates_pem"].encode())
@@ -89,7 +99,7 @@ def candidate(form, old, key, require_complete=False):
     if values["enabled"] or require_complete:
         if not all(values[k] for k in ("host", "base_dn", "bind_dn", "access_group_dn")) or not encrypted:
             raise ValueError(
-                "DNS-Name, Base-DN, Bind-DN, Bind-Passwort und genau eine Zugangsgruppe sind erforderlich."
+                "DNS-Name, Base-DN, Dienstkonto, Bind-Passwort und genau eine Zugangsgruppe sind erforderlich."
             )
     return LdapConfig(id=1, revision=old.revision, bind_password_enc=encrypted, **values)
 

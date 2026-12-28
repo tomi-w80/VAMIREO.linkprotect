@@ -1,6 +1,6 @@
 # Installation und Betrieb
 
-Entwicklungsstand 0.4.1, **nicht für den Produktivbetrieb freigegeben**. Bitte auf einer Testmaschine und mit fiktiven Links verwenden. Die Einrichtung in der Oberfläche beschreibt das [Administrationshandbuch](ADMINISTRATION.md).
+Entwicklungsstand 0.4.2, **nicht für den Produktivbetrieb freigegeben**. Bitte auf einer Testmaschine und mit fiktiven Links verwenden. Die Einrichtung in der Oberfläche beschreibt das [Administrationshandbuch](ADMINISTRATION.md).
 
 ## 1. Voraussetzungen
 
@@ -86,7 +86,7 @@ Dann `docker compose up -d` ausführen. Das Backup muss die Keytab lesen können
 
 ```sh
 sh scripts/backup.sh
-sh scripts/restore.sh backups/linkprotect-0.4.1-JJJJMMTTTHHMMSSZ.tar.gpg
+sh scripts/restore.sh backups/linkprotect-0.4.2-JJJJMMTTTHHMMSSZ.tar.gpg
 ```
 
 Beispiel für ein tägliches Backup per Cron, mit Löschung nach 30 Tagen:
@@ -100,7 +100,7 @@ Kopieren Sie die Dateien zusätzlich auf ein anderes System. **Neuer Server:** R
 ## 7. Update
 
 ```sh
-sh scripts/update.sh v0.4.1
+sh scripts/update.sh v0.4.2
 ```
 
 Das Skript sichert zuerst, holt die angegebene Version, baut und migriert. Bei einem Fehler zeigt es die Befehle für den Rückweg.

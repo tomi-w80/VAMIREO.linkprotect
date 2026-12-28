@@ -79,8 +79,9 @@ function Form({ data }: { data: Config }) {
     label: string,
     max: number,
     example: string,
+    hint?: string,
   ) => (
-    <Field label={label}>
+    <Field label={label} hint={hint}>
       {(ids) => (
         <input
           {...ids}
@@ -122,7 +123,13 @@ function Form({ data }: { data: Config }) {
             )}
           </Field>
           {text("base_dn", "Base-DN", 1024, "DC=example,DC=org")}
-          {text("bind_dn", "Bind-DN (Dienstkonto, nur Leserechte)", 1024, "CN=dienst,DC=example,DC=org")}
+          {text(
+            "bind_dn",
+            "Dienstkonto (nur Leserechte)",
+            1024,
+            "dienst@example.org",
+            "name@domäne, DOMÄNE\\name oder vollständiger Bind-DN.",
+          )}
           <Field
             label="Bind-Passwort"
             hint={data.has_bind_password ? "Gespeichert. Leer lassen, um es beizubehalten." : undefined}

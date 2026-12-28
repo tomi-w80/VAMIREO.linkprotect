@@ -1,6 +1,6 @@
 # Entwicklungsplan
 
-Stand 28.12.2026, Version 0.4.1.
+Stand 28.12.2026, Version 0.4.2.
 
 | Phase | Ergebnis | Stand |
 |---|---|---|
