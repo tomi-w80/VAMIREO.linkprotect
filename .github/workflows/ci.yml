@@ -1,0 +1,98 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: ['main', 'develop/**']
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17.7-alpine
+        env:
+          POSTGRES_DB: test_linkprotect
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test_only
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U test -d test_linkprotect" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://test:test_only@127.0.0.1:5432/test_linkprotect
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-test.txt
+      - run: |
+          export DATABASE_URL="$TEST_DATABASE_URL" PUBLIC_URL=https://portal.example.org
+          export GATEWAY_KEY="$(python -c 'import secrets;print(secrets.token_hex(32))')"
+          export TOKEN_SIGNING_KEY="$(python -c 'import secrets;print(secrets.token_hex(32))')"
+          export URL_ENCRYPTION_KEY="$(python -c 'from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())')"
+          alembic upgrade head
+          alembic downgrade base
+      - run: python -m pytest -q
+      - run: python -m compileall -q app
+      - run: perl -c ../pmg/register-test.pl
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=critical
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+  images:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        component: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f ${{ matrix.component }}/Dockerfile -t linkprotect-${{ matrix.component }}:ci .
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: linkprotect-${{ matrix.component }}:ci
+          format: table
+          exit-code: '1'
+          severity: CRITICAL
+  publish:
+    # Only manually created version tags after approval. No image release on development branches.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [backend, frontend, images]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate release version
+        run: test "${GITHUB_REF_NAME}" = "v$(cat VERSION)"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish
+        run: |
+          set -eu
+          for COMPONENT in backend frontend; do
+            IMAGE="ghcr.io/$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')-$COMPONENT:${GITHUB_REF_NAME#v}"
+            docker build -f "$COMPONENT/Dockerfile" -t "$IMAGE" .
+            docker push "$IMAGE"
+          done
