@@ -1,7 +1,9 @@
 import os
 from dataclasses import dataclass
 from urllib.parse import urlsplit
+
 from cryptography.fernet import Fernet
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -10,7 +12,7 @@ class Settings:
     gateway_key: str
     signing_key: bytes
     encryption_key: bytes
-    ttl_hours: int = 168
+    trust_real_ip: bool = False
 
     @classmethod
     def from_env(cls):
@@ -24,7 +26,5 @@ class Settings:
         Fernet(encryption)
         if len(gateway) < 64 or len(signing) < 32 or gateway == signing.hex():
             raise ValueError("Unabhängige starke Schlüssel erforderlich")
-        ttl = int(os.getenv("LINK_TTL_HOURS", "168"))
-        if not 1 <= ttl <= 720:
-            raise ValueError("LINK_TTL_HOURS: 1 bis 720")
-        return cls(os.environ["DATABASE_URL"], public, gateway, signing, encryption, ttl)
+        trust = os.getenv("TRUST_REAL_IP", "0") == "1"
+        return cls(os.environ["DATABASE_URL"], public, gateway, signing, encryption, trust)

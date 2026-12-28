@@ -1,0 +1,91 @@
+# ${TRUSTED_PROXY} setzt das nginx-Image beim Start ein (siehe NGINX_ENVSUBST_FILTER im Dockerfile).
+set_real_ip_from ${TRUSTED_PROXY};
+real_ip_header X-Forwarded-For;
+
+# Viele Mitarbeitende teilen sich hinter einem Terminalserver eine Adresse, daher grosszuegige Stoesse.
+limit_req_zone $binary_remote_addr zone=public_api:10m rate=40r/s;
+limit_req_zone $binary_remote_addr zone=gateway_api:10m rate=40r/s;
+limit_req_status 429;
+
+map $uri $cache_policy {
+    default "no-store";
+    ~^/assets/ "public, max-age=31536000, immutable";
+    ~^/app/icons/ "public, max-age=86400";
+}
+# Das Backend setzt den Kopf bei API-Antworten selbst.
+map $upstream_http_cache_control $cache_header {
+    "" $cache_policy;
+    default "";
+}
+
+server {
+    listen 8080;
+    server_name _;
+    server_tokens off;
+    absolute_redirect off;
+    root /usr/share/nginx/html;
+    access_log off;
+    client_max_body_size 8k;
+    large_client_header_buffers 4 40k;
+
+    gzip on;
+    gzip_types text/css application/javascript application/manifest+json;
+
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header Cache-Control $cache_header always;
+
+    proxy_hide_header Referrer-Policy;
+    proxy_hide_header X-Content-Type-Options;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+
+    location /api/ {
+        client_max_body_size 32k;
+        limit_req zone=public_api burst=120 nodelay;
+        proxy_pass http://backend:8000;
+    }
+    location = /api/gateway/register {
+        client_max_body_size 8k;
+        limit_req zone=gateway_api burst=80 nodelay;
+        proxy_pass http://backend:8000;
+    }
+    # Kerberos-Tickets koennen gross sein.
+    location = /api/auth/windows {
+        limit_req zone=public_api burst=120 nodelay;
+        proxy_buffer_size 40k;
+        proxy_buffers 4 40k;
+        proxy_pass http://backend:8000;
+    }
+    # Bilder (Logo, Profilbild): 1 MB
+    location ~ ^/api/(?:sys/organization/logo|me/avatar)$ {
+        client_max_body_size 1024k;
+        limit_req zone=public_api burst=20 nodelay;
+        proxy_pass http://backend:8000;
+    }
+    # Formulare mit CA-Zertifikaten
+    location ~ ^/api/sys/(?:ldap|mail)(?:/test)?$ {
+        client_max_body_size 96k;
+        limit_req zone=public_api burst=20 nodelay;
+        proxy_pass http://backend:8000;
+    }
+    # Sperrliste: hoechstens 5000 Domains
+    location = /api/work/rules/import {
+        client_max_body_size 1400k;
+        limit_req zone=public_api burst=20 nodelay;
+        proxy_pass http://backend:8000;
+    }
+
+    location /assets/ { try_files $uri =404; }
+    location = /app { return 308 /app/; }
+    location = /app/manifest.webmanifest {
+        types { }
+        default_type application/manifest+json;
+    }
+    location /app/ { try_files $uri /app/index.html; }
+    location / { try_files $uri /index.html; }
+}

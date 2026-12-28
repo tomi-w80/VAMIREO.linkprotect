@@ -1,19 +1,22 @@
 import os
 from datetime import timedelta
+
 import pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
+
 from app.config import Settings
 from app.main import create_app
-from app.models import Base, Link, Rule, Audit, now
+from app.models import Audit, Base, Link, Rule, now
+
 
 @pytest.fixture()
 def env(tmp_path):
-    url = os.getenv("TEST_DATABASE_URL", f"sqlite:///{tmp_path/'test.sqlite'}")
-    settings=Settings(url,"https://portal.example.org","c"*64,b"s"*32,Fernet.generate_key())
-    engine=create_engine(url, hide_parameters=True)
+    url = os.getenv("TEST_DATABASE_URL", f"sqlite:///{tmp_path / 'test.sqlite'}")
+    settings = Settings(url, "https://portal.example.org", "c" * 64, b"s" * 32, Fernet.generate_key())
+    engine = create_engine(url, hide_parameters=True)
     # TEST_DATABASE_URL must point to a dedicated disposable test DB.
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
@@ -22,54 +25,63 @@ def env(tmp_path):
     Base.metadata.drop_all(engine)
     engine.dispose()
 
+
 def registered(client, url="https://example.org/login?private=secret"):
-    r=client.post("/api/gateway/register",json={"url":url},headers={"Authorization":"Bearer "+"c"*64})
-    assert r.status_code==201
+    r = client.post("/api/gateway/register", json={"url": url}, headers={"Authorization": "Bearer " + "c" * 64})
+    assert r.status_code == 201
     assert "private" not in r.text and "example.org/login" not in r.text
-    return {"token":r.json()["portal_url"].split("#token=")[1]}
+    return {"token": r.json()["portal_url"].split("#token=")[1]}
+
 
 def test_flow(env):
-    c, engine=env
-    assert c.get("/api/health").status_code==200
-    assert c.post("/api/gateway/register",json={"url":"https://example.org"}).status_code==401
-    token=registered(c)
-    r=c.post("/api/link/status",json=token)
-    assert r.json()=={"domain":"example[.]org","status":"review"}
-    assert r.headers["cache-control"]=="no-store"
-    assert c.post("/api/link/release",json=token).status_code==403
-    assert c.post("/api/link/review",json=token).json()["status"]=="requested"
-    assert c.post("/api/link/review",json=token).json()["status"]=="requested"
+    c, engine = env
+    assert c.get("/api/health").status_code == 200
+    assert c.post("/api/gateway/register", json={"url": "https://example.org"}).status_code == 401
+    token = registered(c)
+    r = c.post("/api/link/status", json=token)
+    assert r.json() == {"domain": "example[.]org", "status": "review"}
+    assert r.headers["cache-control"] == "no-store"
+    assert c.post("/api/link/release", json=token).status_code == 403
+    assert c.post("/api/link/review", json=token).json()["status"] == "requested"
+    assert c.post("/api/link/review", json=token).json()["status"] == "requested"
     with Session(engine) as db:
-        link=db.scalars(select(Link)).one()
+        link = db.scalars(select(Link)).one()
         assert b"secret" not in link.ciphertext
-        assert len(db.scalars(select(Audit)).all())==1
-        link.state="approved"
+        assert len(db.scalars(select(Audit)).all()) == 1
+        link.state = "approved"
         db.commit()
-    assert c.post("/api/link/release",json=token).json()["url"]=="https://example.org/login?private=secret"
+    assert c.post("/api/link/release", json=token).json()["url"] == "https://example.org/login?private=secret"
     with Session(engine) as db:
-        db.add(Rule(host="example.org",action="deny"))
+        db.add(Rule(host="example.org", action="deny"))
         db.commit()
-    assert c.post("/api/link/release",json=token).status_code==403
-    assert c.post("/api/link/status",json=token).json()["status"]=="blocked"
+    assert c.post("/api/link/release", json=token).status_code == 403
+    assert c.post("/api/link/status", json=token).json()["status"] == "blocked"
+
 
 def test_tampering_expiry_and_exact_domain(env):
-    c, engine=env
-    token=registered(c,"https://evil-example.org/")
+    c, engine = env
+    token = registered(c, "https://evil-example.org/")
     with Session(engine) as db:
-        db.add(Rule(host="example.org",action="allow"))
+        db.add(Rule(host="example.org", action="allow"))
         db.commit()
-    assert c.post("/api/link/status",json=token).json()["status"]=="review"
-    fake={"token":("0" if token["token"][0]!="0" else "1")+token["token"][1:]}
-    assert c.post("/api/link/status",json=fake).status_code==404
+    assert c.post("/api/link/status", json=token).json()["status"] == "review"
+    fake = {"token": ("0" if token["token"][0] != "0" else "1") + token["token"][1:]}
+    assert c.post("/api/link/status", json=fake).status_code == 404
     with Session(engine) as db:
-        link=db.scalars(select(Link)).one()
-        link.expires_at=now()-timedelta(seconds=1)
+        link = db.scalars(select(Link)).one()
+        link.expires_at = now() - timedelta(seconds=1)
         db.commit()
-    assert c.post("/api/link/status",json=token).status_code==404
+    assert c.post("/api/link/status", json=token).status_code == 404
+
 
 def test_no_open_redirect_or_sensitive_error(env):
-    c,_=env
-    assert c.get("/api/link/release?url=https://evil.org").status_code==405
-    res=c.post("/api/link/release",json={"token":"https://evil.org/secret"})
-    assert res.status_code==422 and "evil.org" not in res.text
-    assert c.post("/api/gateway/register",json={"url":"https://127.0.0.1"},headers={"Authorization":"Bearer "+"c"*64}).status_code==400
+    c, _ = env
+    assert c.get("/api/link/release?url=https://evil.org").status_code == 405
+    res = c.post("/api/link/release", json={"token": "https://evil.org/secret"})
+    assert res.status_code == 422 and "evil.org" not in res.text
+    assert (
+        c.post(
+            "/api/gateway/register", json={"url": "https://127.0.0.1"}, headers={"Authorization": "Bearer " + "c" * 64}
+        ).status_code
+        == 400
+    )

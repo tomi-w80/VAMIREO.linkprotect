@@ -1,5 +1,6 @@
 from alembic import context
 from sqlalchemy import create_engine
+
 from app.config import Settings
 from app.models import Base
 
