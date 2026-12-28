@@ -84,12 +84,12 @@ function Picture() {
         )}
       </Field>
       {tooLarge && <ErrorBox error={new Error("Das Bild ist größer als 1 MB.")} />}
+      <Outcome action={save}>Profilbild aktualisiert.</Outcome>
       {session.user.avatar_version && (
         <button className="secondary" disabled={save.isPending} onClick={() => save.mutate(null)}>
           Bild entfernen
         </button>
       )}
-      <Outcome action={save}>Profilbild aktualisiert.</Outcome>
     </section>
   );
 }

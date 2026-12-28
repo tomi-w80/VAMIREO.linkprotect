@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, query, type Page } from "../client";
-import { detailLines, eventName, fmtTime } from "../format";
+import { detailLines, subjectName, eventName, fmtTime } from "../format";
 import { ErrorBox, Field, Pager, Table } from "../ui";
 
 type Row = {
@@ -85,7 +85,7 @@ export function AuditLog({ source }: { source: string }) {
                 <tr key={r.id}>
                   <td className="nowrap">{fmtTime(r.created_at)}</td>
                   <td>{eventName(r.event)}</td>
-                  <td className="wrap">{r.subject}</td>
+                  <td className="wrap">{subjectName(r.subject)}</td>
                   <td>{r.actor ?? "System oder unbekannt"}</td>
                   <td className="wrap">
                     {detailLines(r.details).map((line) => (

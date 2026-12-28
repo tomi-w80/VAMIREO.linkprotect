@@ -2,6 +2,7 @@
 # Wiederherstellung: scripts/restore.sh backups/DATEI.tar.gpg [--yes]
 # Ersetzt den gesamten Datenbestand durch den Stand des Backups.
 . "$(dirname "$0")/lib.sh"
+umask 077 # Geheimnisse und Datenbankinhalte nur fuer den Eigentuemer
 need docker gpg tar
 [ $# -ge 1 ] && [ -r "$1" ] || die "Bitte eine Backup-Datei angeben."
 [ -s "$PASSPHRASE_FILE" ] || die "Backup-Kennwort fehlt: $PASSPHRASE_FILE"

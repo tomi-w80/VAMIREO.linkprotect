@@ -88,8 +88,47 @@ function plain(value: unknown): string {
 }
 
 /** Protokolldetails als lesbare Zeilen, Änderungen als „Feld: vorher → nachher“. */
+const DETAIL_NAMES: Record<string, string> = {
+  aktion: "Aktion",
+  aenderungen: "Änderungen",
+  approval_default_days: "Vorgabe für Freigaben (Tage)",
+  approval_max_days: "Höchstdauer für Freigaben (Tage)",
+  audit_retention_months: "Protokoll (Monate)",
+  benutzername: "Benutzername",
+  bereich: "Bereich",
+  empfaenger: "Empfänger",
+  entscheidung: "Entscheidung",
+  enabled: "Aktiviert",
+  helpdesk: "Hilfe und Kontakt",
+  link_ttl_days: "Links verfügbar für (Tage)",
+  mail_log_retention_days: "Versandprotokoll (Tage)",
+  name: "Name",
+  neu: "Neu",
+  notification_retention_days: "Benachrichtigungen (Tage)",
+  rechte: "Rechte",
+  release_mail_enabled: "Update-Mitteilungen",
+  rolle: "Rolle",
+  session_absolute_hours: "Abmelden spätestens (Stunden)",
+  session_idle_minutes: "Abmelden ohne Aktivität (Minuten)",
+  tage: "Tage",
+  ungueltig: "Ungültig",
+  vamireo_apps: "Weitere Anwendungen",
+  vorhanden: "Bereits vorhanden",
+  weg: "Weg",
+};
+const SUBJECT_NAMES: Record<string, string> = {
+  kerberos: "Windows-Anmeldung",
+  ldap: "Verzeichnisdienst",
+  mail: "E-Mail-Versand",
+  organization: "Organisation",
+  rules: "Domain-Regeln",
+  settings: "Einstellungen",
+};
+export const subjectName = (subject: string) => SUBJECT_NAMES[subject] ?? subject;
+
 export function detailLines(details: Record<string, unknown> | null): string[] {
-  return Object.entries(details ?? {}).map(([key, value]) => {
+  return Object.entries(details ?? {}).map(([name, value]) => {
+    const key = DETAIL_NAMES[name] ?? name;
     if (value && typeof value === "object" && "nachher" in value) {
       const change = value as { vorher?: unknown; nachher: unknown };
       return `${key}: ${plain(change.vorher)} → ${plain(change.nachher)}`;

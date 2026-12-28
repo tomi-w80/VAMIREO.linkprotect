@@ -25,7 +25,7 @@ type Settings = Numbers & {
 const GROUPS: [string, string, [keyof Numbers, string, number, number][]][] = [
   [
     "Links und Freigaben",
-    "Nach Ablauf eines Links lässt sich die E-Mail-Adresse dahinter nicht mehr öffnen und wird gelöscht.",
+    "Nach dieser Frist lässt sich ein geschützter Link nicht mehr öffnen. Die gespeicherte Zieladresse wird gelöscht.",
     [
       ["link_ttl_days", "Links verfügbar für (Tage)", 1, 365],
       ["approval_default_days", "Vorgabe für Freigaben (Tage)", 1, 365],

@@ -2,7 +2,6 @@
 # Gemeinsame Helfer; wird von den anderen Skripten eingebunden.
 set -eu
 cd "$(dirname "$0")/.."
-umask 077
 
 BACKUP_DIR=${BACKUP_DIR:-backups}
 PASSPHRASE_FILE=${PASSPHRASE_FILE:-secrets/backup.pass}

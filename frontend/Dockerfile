@@ -7,7 +7,7 @@ COPY assets/ /app/assets/
 COPY VERSION /app/VERSION
 COPY CHANGELOG.md /app/CHANGELOG.md
 COPY docs/ /app/docs/
-RUN npm run build
+RUN npm run build && chmod -R a+rX dist
 FROM nginx:1.28.0-alpine
 RUN apk upgrade --no-cache
 ENV NGINX_ENVSUBST_FILTER=^TRUSTED_PROXY$$

@@ -139,6 +139,9 @@ textarea {
   border-radius: var(--radius-sm);
   overflow-wrap: anywhere;
 }
+ul.alert {
+  padding-left: 32px;
+}
 .alert {
   background: var(--err-bg);
   color: var(--err);

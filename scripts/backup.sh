@@ -1,6 +1,7 @@
 #!/bin/sh
 # Verschluesseltes Backup von Datenbank und Schluesseln: scripts/backup.sh
 . "$(dirname "$0")/lib.sh"
+umask 077 # Geheimnisse und Datenbankinhalte nur fuer den Eigentuemer
 need docker gpg tar
 [ -e .env ] || die ".env fehlt."
 [ -s "$PASSPHRASE_FILE" ] || die "Backup-Kennwort fehlt: $PASSPHRASE_FILE"

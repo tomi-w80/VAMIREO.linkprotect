@@ -1,6 +1,7 @@
 #!/bin/sh
 # Erstinstallation: scripts/install.sh https://linkprotect.example.org [Port]
 . "$(dirname "$0")/lib.sh"
+umask 077 # Geheimnisse und Datenbankinhalte nur fuer den Eigentuemer
 need docker python3 gpg
 docker compose version >/dev/null 2>&1 || die "Docker Compose fehlt."
 

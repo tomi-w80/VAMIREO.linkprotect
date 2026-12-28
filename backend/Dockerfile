@@ -14,5 +14,7 @@ COPY backend/app app
 COPY backend/alembic.ini .
 COPY backend/migrations migrations
 COPY deploy/krb5.conf /etc/krb5.conf
+# Unabhaengig von den Dateirechten im Arbeitsverzeichnis des Servers lesbar
+RUN chmod -R a+rX /app /etc/krb5.conf
 USER 10001
 CMD ["uvicorn", "app.main:app_factory", "--factory", "--host", "0.0.0.0", "--port", "8000", "--h11-max-incomplete-event-size", "65536", "--no-access-log", "--no-proxy-headers"]
