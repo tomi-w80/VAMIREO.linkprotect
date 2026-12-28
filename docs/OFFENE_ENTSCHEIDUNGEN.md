@@ -9,6 +9,6 @@
 | LP-OE05 | Genügt eine Domain-Freigabe ohne Einzelprüfung? | ja, für ausgewählte exakte Domains; Sperren haben Vorrang |
 | LP-OE06 | Welche Quelle für Sperrlisten, wie oft und mit welcher Lizenz? | Import von Hand ist möglich; automatischer Abruf bräuchte eine Entscheidung |
 | LP-OE07 | Wann kommt der zentrale Anmeldedienst? | siehe TA-OE-11 in VAMIREO.sys |
-| LP-OE08 | Wie sieht die bestehende Defang-Regel im Mail-Gateway aus? | nötig für Phase 0.4: `Defang.pm` bzw. eigene Regel ohne Geheimnisse, Version, ob ein Testsystem vorhanden ist |
+| LP-OE08 | Wie wird die Gateway-Erweiterung abgenommen? | beantwortet: eigene Defang-Aktion in PMG 9.1, kein Testsystem. Vorschlag: Pilot mit einem Postfach nach Installationsanleitung, Abschnitt 9; Freigabe offen |
 | LP-OE09 | Werden die Abweichungen A-01 bis A-03 freigegeben? | siehe Pflichtenheft |
 | LP-OE10 | Was geschieht mit Konten ausgeschiedener Personen? | bisher nur Deaktivierung; Löschen oder Anonymisieren wäre zu ergänzen |

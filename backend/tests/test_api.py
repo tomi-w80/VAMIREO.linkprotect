@@ -4,12 +4,12 @@ from datetime import timedelta
 import pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.main import create_app
-from app.models import Audit, Base, Link, Rule, now
+from app.models import Audit, Base, DailyStat, Link, Rule, now
 
 
 @pytest.fixture()
@@ -27,16 +27,16 @@ def env(tmp_path):
 
 
 def registered(client, url="https://example.org/login?private=secret"):
-    r = client.post("/api/gateway/register", json={"url": url}, headers={"Authorization": "Bearer " + "c" * 64})
+    r = client.post("/api/gateway/links", json={"urls": [url]}, headers={"Authorization": "Bearer " + "c" * 64})
     assert r.status_code == 201
     assert "private" not in r.text and "example.org/login" not in r.text
-    return {"token": r.json()["portal_url"].split("#token=")[1]}
+    return {"token": r.json()["links"][0].split("#token=")[1]}
 
 
 def test_flow(env):
     c, engine = env
     assert c.get("/api/health").status_code == 200
-    assert c.post("/api/gateway/register", json={"url": "https://example.org"}).status_code == 401
+    assert c.post("/api/gateway/links", json={"urls": ["https://example.org"]}).status_code == 401
     token = registered(c)
     r = c.post("/api/link/status", json=token)
     assert r.json() == {"domain": "example[.]org", "status": "review"}
@@ -79,9 +79,19 @@ def test_no_open_redirect_or_sensitive_error(env):
     assert c.get("/api/link/release?url=https://evil.org").status_code == 405
     res = c.post("/api/link/release", json={"token": "https://evil.org/secret"})
     assert res.status_code == 422 and "evil.org" not in res.text
-    assert (
-        c.post(
-            "/api/gateway/register", json={"url": "https://127.0.0.1"}, headers={"Authorization": "Bearer " + "c" * 64}
-        ).status_code
-        == 400
-    )
+
+
+def test_gateway_registers_all_links_of_a_mail(env):
+    c, engine = env
+    key = {"Authorization": "Bearer " + "c" * 64}
+    urls = ["https://example.org/a", "https://127.0.0.1/", "javascript:alert(1)", "https://example.org/" + "x" * 5000]
+    answer = c.post("/api/gateway/links", json={"urls": urls + ["https://example.org/" + "x" * 9000]}, headers=key)
+    links = answer.json()["links"]
+    # Order is kept; what cannot be protected comes back as null, so the gateway defangs it.
+    assert [bool(link) for link in links] == [True, False, False, True, False]
+    assert len({link for link in links if link}) == 2
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(Link)) == 2
+        assert db.scalar(select(DailyStat.count).where(DailyStat.metric == "registered")) == 2
+    assert c.post("/api/gateway/links", json={"urls": []}, headers=key).status_code == 422
+    assert c.post("/api/gateway/links", json={"urls": ["https://example.org"] * 201}, headers=key).status_code == 422

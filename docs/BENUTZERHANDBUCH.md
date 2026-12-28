@@ -8,6 +8,8 @@ Links in E-Mails von außen führen zuerst auf eine Seite Ihrer Organisation. Do
 
 Klicken Sie wie gewohnt auf den Link in der E-Mail. Die Seite nennt die **Ziel-Domain** und den **Freigabestatus**. Punkte in der Adresse stehen in Klammern, zum Beispiel `example[.]org`. So lässt sich die Adresse nicht versehentlich anklicken.
 
+Schon in der E-Mail erkennen Sie das Ziel: Neben dem Link oder beim Zeigen mit der Maus steht zum Beispiel `example[.]org`. Lässt sich ein Link gar nicht anklicken und beginnt mit `hxxps://`, wurde er vorsichtshalber entschärft. Wenn Sie ihn brauchen, wenden Sie sich an Ihre IT.
+
 | Status | Bedeutung | Was Sie tun können |
 |---|---|---|
 | Prüfung erforderlich | Der Link ist noch nicht freigegeben. | Prüfung anfordern oder abbrechen |

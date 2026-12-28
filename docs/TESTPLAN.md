@@ -8,6 +8,7 @@
 | Test-AD | LDAPS, STARTTLS und Kerberos gegen eine fiktive Samba-Domäne (Simulation) |
 | Frontend | Lint, Typen, Vitest, Build |
 | Browser | Playwright mit simulierten API-Antworten; axe auf allen Seiten hell, dunkel und 360 px |
+| Mail-Gateway | Perl-Tests der Erweiterung unter Debian 13: Umschreiben, Zeichensätze, TLS-Testserver, Einbindung, Installation und Rückweg; Gateway-Module als Attrappen |
 | Images | Bau und Trivy-Scan, kritische Befunde brechen ab |
 | Stack | Skriptprüfung, Installation, Registrierung, Backup, Wiederherstellung mit echten Containern |
 
@@ -20,7 +21,7 @@
 ## Vor der Abnahme
 
 - echtes AD, echte Windows-Anmeldung an Domänen-PC und Terminalserver
-- Umschreiben von E-Mails auf einem PMG-Testsystem, einschließlich aller Fehlerfälle: Der Link muss dann entschärft sein
+- Pilot auf dem Proxmox Mail Gateway mit einem Postfach (Installationsanleitung, Abschnitt 9), einschließlich Ausfall des Portals: Der Link muss dann entschärft sein
 - Installation als App auf Android, iOS und Windows
 - OWASP ZAP gegen die laufende Anwendung, Bedienung mit Screenreader
 - Wiederherstellung mit realistischer Datenmenge

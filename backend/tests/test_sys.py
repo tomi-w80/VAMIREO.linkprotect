@@ -140,8 +140,8 @@ def test_reviewer_and_new_user(env):
     assert state["stage"] == "active"
     assert c.get("/api/sys/users").status_code == 403
     reg = c.post(
-        "/api/gateway/register",
-        json={"url": "https://example.org/login?secret=fake"},
+        "/api/gateway/links",
+        json={"urls": ["https://example.org/login?secret=fake"]},
         headers={"Authorization": "Bearer " + "c" * 64},
     )
     assert reg.status_code == 201

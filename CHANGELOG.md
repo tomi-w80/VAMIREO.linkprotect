@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.0] – 2026-12-28
+
+### Hinzugefügt
+- Links in eingehenden E-Mails lassen sich im Proxmox Mail Gateway durch Portaladressen ersetzen. Das Ziel steht entschärft daneben.
+- Die neue Funktion erweitert die vorhandene Defang-Aktion um zwei Modi: `linkprotect` führt Links über das Portal, `inert` entschärft sie nur. Bestehende Regeln arbeiten unverändert weiter.
+- Installation, Aktualisierung und Rückweg auf dem Gateway mit einem Skript, dazu ein Prüfwerkzeug für einzelne E-Mails ohne Eingriff in den Mailverkehr.
+
+### Geändert
+- Geschützte Adressen dürfen bis zu 8.192 Zeichen lang sein, vorher 2.048.
+
+### Sicherheit
+- Ist das Portal nicht erreichbar oder eine Adresse nicht zulässig, wird der Link entschärft. Mailteile, die sich nicht sicher aufbereiten lassen, werden durch einen Hinweis ersetzt.
+
+### Technik
+- `POST /api/gateway/links` nimmt alle Links einer E-Mail in einer Anfrage an und ersetzt `/api/gateway/register`. Der bisherige Testadapter entfällt.
+
 ## [0.3.0] – 2026-12-28
 
 ### Hinzugefügt
