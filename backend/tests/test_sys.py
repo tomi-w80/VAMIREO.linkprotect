@@ -326,6 +326,23 @@ def test_ad_config_and_first_login(env, monkeypatch):
         ).status_code
         == 422
     )
+    for field, value, message in (
+        ("base_dn", "example.test", "Base-DN"),
+        ("bind_dn", "service", "Dienstkonto"),
+        ("bind_dn", "service@", "Dienstkonto"),
+        ("bind_dn", "a@b@example.test", "Dienstkonto"),
+        ("access_group_dn", "Linkprotect", "Zugangsgruppe"),
+    ):
+        refused = c.post("/api/sys/ldap/test", json={**LDAP_FORM, "revision": 2, field: value}, headers=headers(admin))
+        assert refused.status_code == 400 and message in refused.json()["detail"], value
+    for bind_name in (
+        "service@example.test",
+        "svc-link.protect@EXAMPLE",
+        "EXAMPLE\\service",
+        "CN=a,DC=example,DC=test",
+    ):
+        accepted = {**LDAP_FORM, "revision": 2, "bind_dn": bind_name}
+        assert c.post("/api/sys/ldap/test", json=accepted, headers=headers(admin)).status_code == 200, bind_name
     fake.online = False
     test = c.post("/api/sys/ldap/test", json={**LDAP_FORM, "revision": 2}, headers=headers(admin))
     assert test.status_code == 400 and "Zugangsgruppe" in test.json()["detail"]
@@ -478,9 +495,11 @@ def test_samba_ad_end_to_end(env, security):
         "access_group_dn": "CN=VAMIREO-linkprotect,CN=Users,DC=testad,DC=vamireo,DC=test",
         "ca_certificates_pem": ca,
     }
-    r = c.post("/api/sys/ldap/test", json=form, headers=headers(admin))
-    assert r.status_code == 200, r.text
-    assert r.json()["group_found"] and r.json()["base_dn_found"]
+    for bind_name in ("svc-linkprotect@testad.vamireo.test", "TESTAD\\svc-linkprotect", form["bind_dn"]):
+        r = c.post("/api/sys/ldap/test", json={**form, "bind_dn": bind_name}, headers=headers(admin))
+        assert r.status_code == 200, (bind_name, r.text)
+        assert r.json()["group_found"] and r.json()["base_dn_found"]
+    form["bind_dn"] = "svc-linkprotect@testad.vamireo.test"
     assert c.put("/api/sys/ldap", json=form, headers=headers(admin)).status_code == 200
     with TestClient(create_app(settings), base_url=ORIGIN) as directory_client:
         for name in ("direct.test", "nested.test"):

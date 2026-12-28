@@ -38,7 +38,7 @@ Name, Kurzname und Kontaktdaten erscheinen in Kopfzeile, Portal und E-Mails. Das
 ### 4.1 Verzeichnisdienst (LDAP)
 
 1. Domänencontroller mit vollem DNS-Namen eintragen und LDAPS (636) oder STARTTLS (389) wählen.
-2. Base-DN, Dienstkonto mit reinen Leserechten und dessen Passwort eintragen.
+2. Base-DN, Dienstkonto mit reinen Leserechten und dessen Passwort eintragen. Das Dienstkonto können Sie als `name@domäne`, `DOMÄNE\name` oder als vollständigen Bind-DN angeben.
 3. Bei eigener Zertifizierungsstelle deren Zertifikat als PEM einfügen. Zertifikat und Hostname werden immer geprüft.
 4. Genau eine Zugangsgruppe angeben. Verschachtelte Gruppen werden aufgelöst.
 5. „Verbindung testen“, dann aktivieren und speichern.
@@ -104,7 +104,7 @@ Alle Befehle im Installationsverzeichnis ausführen.
 
 ### 6.3 Update
 
-`scripts/update.sh v0.4.1` (mit der gewünschten Version) sichert zuerst, holt dann die Version, baut die Container und aktualisiert die Datenbank. Schlägt etwas fehl, zeigt das Skript die Befehle für den Rückweg.
+`scripts/update.sh v0.4.2` (mit der gewünschten Version) sichert zuerst, holt dann die Version, baut die Container und aktualisiert die Datenbank. Schlägt etwas fehl, zeigt das Skript die Befehle für den Rückweg.
 
 ### 6.4 Notfallzugang
 

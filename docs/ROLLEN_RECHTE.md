@@ -1,6 +1,6 @@
 # Rollen und Rechte
 
-Stand 0.4.1. Quelle ist `backend/app/authz.py`. Jeder Endpunkt prüft auf dem Server genau ein Recht.
+Stand 0.4.2. Quelle ist `backend/app/authz.py`. Jeder Endpunkt prüft auf dem Server genau ein Recht.
 
 ## Grundregeln
 

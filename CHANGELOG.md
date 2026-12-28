@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.2] – 2026-12-28
+
+### Behoben
+- Verzeichnisdienst: Das Dienstkonto wurde nur als vollständiger Bind-DN angenommen. Jetzt sind auch `name@domäne` und `DOMÄNE\name` möglich, wie in den anderen VAMIREO-Anwendungen.
+- Bei ungültigen Angaben nennt die Meldung das betroffene Feld und ein Beispiel.
+
 ## [0.4.1] – 2026-12-28
 
 ### Geändert
