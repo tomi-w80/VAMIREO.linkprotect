@@ -1,14 +1,18 @@
 """Pilot CLI: only via privileged Docker host."""
+
 import argparse
 import secrets
 from datetime import timedelta
-from sqlalchemy import select, delete
-from .models import Link, Rule, Audit, User, Organization, UserSession, Attempt, now
-from .authn import accounts
-from .security import normalize_host
-from .config import Settings
-from .service import sessions
+
 from cryptography.fernet import Fernet
+from sqlalchemy import delete, select
+
+from .authn import accounts
+from .config import Settings
+from .models import Attempt, Audit, Link, Organization, Rule, User, UserSession, now
+from .security import normalize_host
+from .service import sessions
+
 
 def main():
     parser = argparse.ArgumentParser(description="VAMIREO.linkprotect – lokale Pilotverwaltung")
@@ -27,21 +31,21 @@ def main():
     with sessions(settings)() as db:
         if args.command == "bootstrap-admin":
             db.get(Organization, 1, with_for_update=True)
-            if db.scalar(select(User.id).where(User.role=="sys_admin").limit(1)):
+            if db.scalar(select(User.id).where(User.role == "sys_admin").limit(1)):
                 parser.error("Ein Sys-Administrator existiert bereits.")
-            password=secrets.token_urlsafe(24)
-            user=accounts.new_user(args.username,"Systemadministration",password,"sys_admin")
+            password = secrets.token_urlsafe(24)
+            user = accounts.new_user(args.username, "Systemadministration", password, "sys_admin")
             db.add(user)
-            accounts.audit(db,"bootstrap_admin",user.id)
+            accounts.audit(db, "bootstrap_admin", user.id)
             db.commit()
-            print("Einmaliges Startpasswort (bitte sicher verwahren und sofort ändern):",password)
+            print("Einmaliges Startpasswort (bitte sicher verwahren und sofort ändern):", password)
         elif args.command == "list":
             for link in db.scalars(select(Link).where(Link.expires_at > now()).order_by(Link.created_at.desc())):
                 print(link.id, link.host.replace(".", "[.]"), link.state, link.expires_at.isoformat())
         elif args.command == "purge":
             count = db.execute(delete(Link).where(Link.expires_at <= now())).rowcount
-            db.execute(delete(UserSession).where(UserSession.absolute_until<=now()))
-            db.execute(delete(Attempt).where(Attempt.window_start<now()-timedelta(days=1)))
+            db.execute(delete(UserSession).where(UserSession.absolute_until <= now()))
+            db.execute(delete(Attempt).where(Attempt.window_start < now() - timedelta(days=1)))
             db.commit()
             print(f"{count} abgelaufene Links entfernt; alte Sitzungen und Anmeldezähler bereinigt.")
         elif args.command == "rule":
@@ -65,6 +69,7 @@ def main():
                 link.state = "approved" if args.command == "approve" else "denied"
                 db.add(Audit(event=args.command, subject=link.id))
                 db.commit()
+
 
 if __name__ == "__main__":
     main()

@@ -50,4 +50,3 @@ def policy_violations(password: str, username: str) -> list[str]:
     if len(set(password)) < 5:
         problems.append("Das Passwort enthält zu wenige unterschiedliche Zeichen.")
     return problems
-

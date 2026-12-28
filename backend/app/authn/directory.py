@@ -229,7 +229,11 @@ class Directory:
                 raise DirectoryUnavailable("account_status_missing", "Kontostatus nicht lesbar.")
             if int(uac_raw[0]) & _AD_DISABLED:
                 return "account_disabled"
-            computed = entry["msDS-User-Account-Control-Computed"].raw_values if "msDS-User-Account-Control-Computed" in entry.entry_attributes else []
+            computed = (
+                entry["msDS-User-Account-Control-Computed"].raw_values
+                if "msDS-User-Account-Control-Computed" in entry.entry_attributes
+                else []
+            )
             if computed and int(computed[0]) & 0x10:
                 return "account_locked"
             exp_raw = entry["accountExpires"].raw_values if "accountExpires" in entry.entry_attributes else []

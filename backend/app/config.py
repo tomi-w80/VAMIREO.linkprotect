@@ -1,7 +1,9 @@
 import os
 from dataclasses import dataclass
 from urllib.parse import urlsplit
+
 from cryptography.fernet import Fernet
+
 
 @dataclass(frozen=True)
 class Settings:

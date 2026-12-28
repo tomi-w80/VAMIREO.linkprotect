@@ -1,12 +1,16 @@
-from datetime import datetime, timezone
-from sqlalchemy import DateTime, String, LargeBinary, Integer
+from datetime import UTC, datetime
+
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+
 def now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
+
 
 class Base(DeclarativeBase):
     pass
+
 
 class Link(Base):
     __tablename__ = "links"
@@ -19,10 +23,12 @@ class Link(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     opens: Mapped[int] = mapped_column(Integer, default=0)
 
+
 class Rule(Base):
     __tablename__ = "domain_rules"
     host: Mapped[str] = mapped_column(String(253), primary_key=True)
     action: Mapped[str] = mapped_column(String(5))
+
 
 class Audit(Base):
     __tablename__ = "audit"
@@ -32,8 +38,9 @@ class Audit(Base):
     actor: Mapped[str | None] = mapped_column(String(48), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
+
 # Sys accounts and domain-specific role separation. No AD account may have Sys rights.
-from sqlalchemy import Boolean, ForeignKey, JSON, Text
+
 
 class User(Base):
     __tablename__ = "users"
@@ -51,6 +58,7 @@ class User(Base):
     recovery_hashes: Mapped[list[str]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
+
 class UserSession(Base):
     __tablename__ = "user_sessions"
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -63,11 +71,13 @@ class UserSession(Base):
     idle_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     absolute_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
+
 class Attempt(Base):
     __tablename__ = "auth_attempts"
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     count: Mapped[int] = mapped_column(Integer)
+
 
 class Organization(Base):
     __tablename__ = "organization"
@@ -79,6 +89,7 @@ class Organization(Base):
     email: Mapped[str] = mapped_column(String(200), default="")
     website: Mapped[str] = mapped_column(String(300), default="")
     logo: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+
 
 class LdapConfig(Base):
     __tablename__ = "ldap_config"
@@ -93,6 +104,7 @@ class LdapConfig(Base):
     ca_certificates_pem: Mapped[str] = mapped_column(Text, default="")
     revision: Mapped[int] = mapped_column(Integer, default=1)
 
+
 class KerberosConfig(Base):
     __tablename__ = "kerberos_config"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -100,6 +112,7 @@ class KerberosConfig(Base):
     realm: Mapped[str] = mapped_column(String(253), default="")
     auto_login: Mapped[bool] = mapped_column(Boolean, default=False)
     revision: Mapped[int] = mapped_column(Integer, default=1)
+
 
 class KerberosReplay(Base):
     __tablename__ = "kerberos_replay"

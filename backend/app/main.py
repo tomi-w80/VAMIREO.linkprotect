@@ -1,18 +1,23 @@
 import hmac
 from pathlib import Path
+
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
-from .config import Settings
+
 from . import service
+from .config import Settings
+
 
 class Registration(BaseModel):
     url: str = Field(min_length=1, max_length=2048)
 
+
 class TokenInput(BaseModel):
     token: str = Field(min_length=113, max_length=113)
+
 
 def create_app(settings: Settings):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -53,7 +58,7 @@ def create_app(settings: Settings):
             with db_factory() as db:
                 return {"portal_url": service.register(db, settings, body.url)}
         except ValueError:
-            raise HTTPException(400, "URL wird nicht unterstützt.")
+            raise HTTPException(400, "URL wird nicht unterstützt.") from None
 
     def load(db, token, lock=False):
         link = service.resolve(db, settings, token, lock=lock)
@@ -84,9 +89,12 @@ def create_app(settings: Settings):
             if url is None:
                 raise HTTPException(403, "Link nicht freigegeben.")
             return {"url": url}
+
     from .sys_api import router
-    app.include_router(router(settings,db_factory,version))
+
+    app.include_router(router(settings, db_factory, version))
     return app
+
 
 def app_factory():
     return create_app(Settings.from_env())
