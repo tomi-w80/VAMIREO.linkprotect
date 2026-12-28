@@ -41,7 +41,9 @@ sub config {
     die "gateway_key fehlt oder ist ungueltig\n" if !defined $key;
     my ($ca) = ($cfg->{ca_file} // '') =~ m{\A(/[\w./-]+)\z};
     die "ca_file ist kein absoluter Pfad\n" if $cfg->{ca_file} && !defined $ca;
-    return { public_url => $base, gateway_key => $key, ca_file => $ca };
+    my $images = $cfg->{remote_images} // JSON::PP::true;
+    die "remote_images ist weder true noch false\n" if !JSON::PP::is_bool($images);
+    return { public_url => $base, gateway_key => $key, ca_file => $ca, remote_images => $images ? 1 : 0 };
 }
 
 # Percent-encodes what the server does not accept literally. undef = not supported.
@@ -256,7 +258,7 @@ sub walk {
 }
 
 sub rewrite_part {
-    my ($entity, $kind, $map) = @_;
+    my ($entity, $kind, $map, $images) = @_;
     my $is_html = $kind eq 'html';
     my $raw = eval { raw_body($entity) };
     $raw //= $@ ? "\0" : return 0; # unreadable: emergency() replaces the part
@@ -264,7 +266,7 @@ sub rewrite_part {
     my $done = eval {
         my ($text, $encoding) = decode_text($raw, scalar $entity->head->mime_attr('content-type.charset'));
         my ($new, $changed) = $is_html
-            ? PMG::LinkProtect::Rewrite::html($text, $map)
+            ? PMG::LinkProtect::Rewrite::html($text, $map, $images)
             : PMG::LinkProtect::Rewrite::plain($text, $map);
         return -1 if !$changed;
         $new =~ s/\r\n/\n/g;
@@ -291,7 +293,7 @@ sub rewrite_part {
 # Protects one mail. Returns { changed, links, inert, error }. Dies only for a mail
 # that cannot be taken apart; protect() below turns that into a removed part.
 sub process {
-    my ($entity, $lookup, $base) = @_;
+    my ($entity, $lookup, $base, $images) = @_;
     my $own = qr{\A\Q$base\E/link#token=[0-9a-f]{48}\.[0-9a-f]{64}\z};
     my %urls;
     # First pass: only collect the links, so that one request covers the whole mail.
@@ -309,23 +311,26 @@ sub process {
     my ($portal, $error) = $lookup->(sort keys %urls);
     my $changed = walk($entity, sub {
         my ($part, $kind) = @_;
-        return rewrite_part($part, $kind, sub { return $_[0] =~ $own ? $_[0] : $portal->{ $_[0] } });
+        return rewrite_part($part, $kind, sub { return $_[0] =~ $own ? $_[0] : $portal->{ $_[0] } }, $images);
     }, 0);
     my $links = grep { defined $portal->{$_} } keys %urls;
     return { changed => $changed, links => $links, inert => keys(%urls) - $links, error => $error };
 }
 
-# With $inert no portal is asked at all.
+# With $inert no portal is asked at all. Without a valid configuration remote pictures go, too.
 sub protect {
     my ($entity, $inert, $config) = @_;
-    my $cfg = $inert ? undef : eval { config($config) };
+    my $cfg = eval { config($config) };
     my $problem = $inert ? undef : $@;
     chomp $problem if defined $problem;
+    my $images = $cfg && $cfg->{remote_images};
+    $cfg = undef if $inert;
     my $result = eval {
         process(
             $entity,
             $cfg ? sub { register($cfg, @_) } : sub { ({}, $problem) },
             $cfg ? $cfg->{public_url} : 'https://invalid',
+            $images,
         );
     };
     if (!$result) {
@@ -333,7 +338,7 @@ sub protect {
         my $error = $@ || 'unbekannter Fehler';
         chomp $error;
         remove_unreadable($entity);
-        $result = eval { process($entity, sub { ({}, undef) }, 'https://invalid') }
+        $result = eval { process($entity, sub { ({}, undef) }, 'https://invalid', $images) }
             // die "Aufbereitung fehlgeschlagen: $error\n";
         @$result{qw(changed error)} = (1, $error);
     }

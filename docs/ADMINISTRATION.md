@@ -105,7 +105,7 @@ Alle Befehle im Installationsverzeichnis ausführen.
 
 ### 6.3 Update
 
-`scripts/update.sh v0.4.4` (mit der gewünschten Version) sichert zuerst, holt dann die Version, baut die Container und aktualisiert die Datenbank. Schlägt etwas fehl, zeigt das Skript die Befehle für den Rückweg.
+`scripts/update.sh v0.4.5` (mit der gewünschten Version) sichert zuerst, holt dann die Version, baut die Container und aktualisiert die Datenbank. Schlägt etwas fehl, zeigt das Skript die Befehle für den Rückweg.
 
 ### 6.4 Notfallzugang
 
@@ -143,7 +143,8 @@ Eine Erweiterung der vorhandenen Aktion „Defang“ ersetzt Links in eingehende
 ### 9.1 Was mit einer E-Mail geschieht
 
 - **Links und sichtbare Adressen** führen zum Portal. Das Ziel steht entschärft daneben, zum Beispiel `hxxps://example[.]org`.
-- **Entfernt** werden Bilder von fremden Servern, Formularziele, Skripte, eingebettete Seiten und automatische Weiterleitungen.
+- **Bilder** von öffentlichen Webservern bleiben erhalten. Ob sie sofort geladen werden, entscheidet das E-Mail-Programm. Der Absender kann beim Laden erkennen, dass die E-Mail geöffnet wurde. Abschalten: `"remote_images": false` in `/etc/pmg/linkprotect.json` ergänzen.
+- **Entfernt** werden Bildadressen mit IP-Adresse, internem Namen oder Sonderport, Formularziele, Stylesheets, Skripte, eingebettete Seiten und automatische Weiterleitungen.
 - **Weitergeleitete E-Mails** im Anhang werden ebenso behandelt.
 - **Nicht zulässige Adressen**, etwa IP-Adressen oder Sonderports, werden entschärft.
 - **Portaladressen in Antworten** bleiben erhalten.

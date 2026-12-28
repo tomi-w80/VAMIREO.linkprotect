@@ -1,6 +1,6 @@
 # Anforderungsmatrix
 
-Stand 28.12.2026, Version 0.4.4. **Kein Abnahmenachweis.** Die Anforderungen stehen ausschließlich in [VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), geprüft gegen Fassung 1.3.
+Stand 28.12.2026, Version 0.4.5. **Kein Abnahmenachweis.** Die Anforderungen stehen ausschließlich in [VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), geprüft gegen Fassung 1.3.
 
 - **Umgesetzt:** vorhanden und durch die genannten automatischen Tests oder den Stack-Durchlauf belegt. Die Abnahme durch den Auftraggeber steht aus.
 - **Teilweise / Offen:** der fehlende Teil ist genannt.
@@ -113,16 +113,16 @@ Umgesetzt: 114, Teilweise: 17, Offen: 13, Entfällt: 13, Entscheidung: 12.
 | TA-R02 | Umgesetzt | `test_session_expiry_and_throttle`, `test_real_ip_only_when_configured` |
 | TA-R03 | Umgesetzt | `test_every_endpoint_declares_exactly_one_right`, `test_catalogue_is_enforced_somewhere` |
 | TA-R04 | Umgesetzt | `test_audit_is_append_only_except_retention`, `test_custom_role_lifecycle` |
-| TA-SSO01 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
-| TA-SSO02 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
-| TA-SSO03 | Offen | Lokale Anmeldung ist unabhängig vorhanden; Anbindung an den Anmeldedienst fehlt |
-| TA-SSO04 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
-| TA-SSO05 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
-| TA-SSO06 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
-| TA-SSO07 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
-| TA-SSO08 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
-| TA-SSO09 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
-| TA-SSO10 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
+| TA-SSO01 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11); laut Auftraggeber derzeit nicht notwendig (A-01) |
+| TA-SSO02 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11); laut Auftraggeber derzeit nicht notwendig (A-01) |
+| TA-SSO03 | Offen | Lokale Anmeldung ist unabhängig vorhanden; Anbindung an den Anmeldedienst fehlt; laut Auftraggeber derzeit nicht notwendig (A-01) |
+| TA-SSO04 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11); laut Auftraggeber derzeit nicht notwendig (A-01) |
+| TA-SSO05 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11); laut Auftraggeber derzeit nicht notwendig (A-01) |
+| TA-SSO06 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11); laut Auftraggeber derzeit nicht notwendig (A-01) |
+| TA-SSO07 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11); laut Auftraggeber derzeit nicht notwendig (A-01) |
+| TA-SSO08 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11); laut Auftraggeber derzeit nicht notwendig (A-01) |
+| TA-SSO09 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11); laut Auftraggeber derzeit nicht notwendig (A-01) |
+| TA-SSO10 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11); laut Auftraggeber derzeit nicht notwendig (A-01) |
 | TA-SSO11 | Umgesetzt | Direkte LDAP-Anmeldung arbeitet ohne Anmeldedienst |
 | TA-SSO12 | Entfällt | Betrifft den zentralen Anmeldedienst, nicht diese Anwendung |
 | TA-SSO13 | Entfällt | Betrifft den zentralen Anmeldedienst, nicht diese Anwendung |
@@ -149,7 +149,7 @@ Umgesetzt: 114, Teilweise: 17, Offen: 13, Entfällt: 13, Entscheidung: 12.
 | TA-M05 | Umgesetzt | `test_templates`, `test_placeholder_values_are_neutralised` |
 | TA-M06 | Umgesetzt | `test_queue_delivery_and_preferences` |
 | TA-M07 | Umgesetzt | `test_update_notice_once_per_version` |
-| TA-M08 | Teilweise | Je Art abschaltbar, `test_queue_delivery_and_preferences`; Basisadresse steht in `.env` statt in Sys (Abweichung A-02) |
+| TA-M08 | Teilweise | Je Art abschaltbar, `test_queue_delivery_and_preferences`; Basisadresse steht in `.env` statt in Sys (Abweichung A-02, vorerst akzeptiert) |
 | TA-M09 | Umgesetzt | Mailpit im Stack-Durchlauf, im Testreport gekennzeichnet |
 | TA-M10 | Entfällt | KANN; vom Pflichtenheft nicht verlangt |
 | TA-SI01 | Umgesetzt | `test_info_for_everyone`, `pages.spec.ts` |
@@ -178,7 +178,7 @@ Umgesetzt: 114, Teilweise: 17, Offen: 13, Entfällt: 13, Entscheidung: 12.
 | TA-BN03 | Umgesetzt | `test_cleanup_honours_retention` |
 | TA-BN04 | Umgesetzt | Kein Web Push |
 | TA-X01 | Teilweise | `deploy/nginx.conf.template`, im Stack geprüft; HSTS wirkt erst mit HTTPS-Proxy, ZAP offen |
-| TA-X02 | Teilweise | `test_logo_validation_fail_closed`, echter ClamAV; bei Befund Abweisung statt Quarantäne (Abweichung A-03) |
+| TA-X02 | Teilweise | `test_logo_validation_fail_closed`, echter ClamAV; bei Befund Abweisung statt Quarantäne (Abweichung A-03, vorerst akzeptiert) |
 | TA-X03 | Entfällt | Es gibt keine HTML-Editoren; Eingaben sind reiner Text |
 | TA-X04 | Umgesetzt | Datenbank-Trigger; `test_audit_is_append_only_except_retention` |
 | TA-X05 | Umgesetzt | `test_request_log_has_no_personal_data`, `test_exception_text_is_not_logged` |

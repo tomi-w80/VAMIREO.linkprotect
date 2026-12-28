@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.5] – 2026-12-28
+
+Dieses Update betrifft die Gateway-Erweiterung: `pmg/install.sh` auf dem Mail Gateway erneut ausführen.
+
+### Geändert
+- Bilder in E-Mails, zum Beispiel in Newslettern, bleiben erhalten. Das gilt für Bilder, Hintergrundbilder und Outlook-Bilder von öffentlichen Webservern. Bildadressen mit IP-Adresse, internem Namen, Sonderport oder Zugangsdaten werden weiterhin entfernt, ebenso Skripte, Formulare, Stylesheets und eingebettete Seiten. Mit `"remote_images": false` in `/etc/pmg/linkprotect.json` bleiben alle fremden Bilder gesperrt.
+
+### Behoben
+- Externe Stylesheets und Schriftarten in E-Mails wurden als Links im Portal registriert.
+- Eingebettete Bilder in Stilangaben konnten beschädigt werden.
+
 ## [0.4.4] – 2026-12-28
 
 ### Geändert

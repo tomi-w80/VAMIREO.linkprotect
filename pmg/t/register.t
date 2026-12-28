@@ -98,10 +98,20 @@ like($error, qr/keine Verbindung/, 'Server aus: gemeldet');
 for my $case (
     ['{}', qr/public_url/], ['kein json', qr/JSON/], ['{"public_url":"http://p.example"}', qr/public_url/],
     ['{"public_url":"https://p.example"}', qr/gateway_key/], ['{"public_url":"https://p.example/pfad","gateway_key":"' . $key . '"}', qr/public_url/],
+    ['{"public_url":"https://p.example","gateway_key":"' . $key . '","remote_images":"false"}', qr/remote_images/],
 ) {
     open(my $fh, '>', "$dir/c.json"); print $fh $case->[0]; close $fh;
     eval { PMG::LinkProtect::config("$dir/c.json") };
     like($@, $case->[1], "Konfiguration abgelehnt: $case->[0]");
     unlike($@, qr/$key/, 'ohne Schluessel in der Meldung');
+}
+for my $case (['', 1], [',"remote_images":true', 1], [',"remote_images":false', 0]) {
+    open(my $fh, '>', "$dir/c.json"); print $fh qq({"public_url":"https://p.example","gateway_key":"$key"$case->[0]}); close $fh;
+    is(PMG::LinkProtect::config("$dir/c.json")->{remote_images}, $case->[1], "Bilder: $case->[1] bei '$case->[0]'");
+    my $mail = MIME::Entity->build(Type => 'text/html', Data => '<img src="https://bilder.example/a.png"><a href="https://evil.example/">x</a>');
+    PMG::LinkProtect::protect($mail, 1, "$dir/c.json");
+    my $out = $mail->bodyhandle->as_string;
+    is($out =~ m{src="https://bilder\.example/a\.png"} ? 1 : 0, $case->[1], 'wirkt auf die E-Mail');
+    unlike($out, qr/evil\.example/, 'Link bleibt entschaerft');
 }
 done_testing;

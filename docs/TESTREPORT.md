@@ -1,4 +1,4 @@
-# Testreport 0.4.4
+# Testreport 0.4.5
 
 28.12.2026. **Entwicklungsstand, keine Produktionsabnahme.** Alle Daten sind fiktiv.
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | Backend, pytest | 114 bestanden | Python 3.12, PostgreSQL 16 lokal |
 | LDAPS, STARTTLS, Kerberos | 3 bestanden, Dienstkonto als `name@domäne`, `DOMÄNE\name` und Bind-DN | **Simulation:** Samba-Test-AD im Container |
-| Gateway-Erweiterung, Perl | 325 Prüfungen bestanden | Perl 5.38; **Attrappen** für die Gateway-Module, echter TLS-Testserver |
+| Gateway-Erweiterung, Perl | 397 Prüfungen bestanden | Perl 5.38; **Attrappen** für die Gateway-Module, echter TLS-Testserver |
 | Lint, Format, Typen (Backend und Frontend) | ohne Befund | ruff, mypy, ESLint, TypeScript |
 | Abgleich Modell und Migration | keine Abweichung | Alembic |
 | Migration 0004 → 0005 mit fiktiven Altdaten, zurück und erneut | bestanden | Status, Regeln, Rollen und Protokoll bleiben erhalten; PostgreSQL 16 |
@@ -36,7 +36,9 @@ Ein Testsystem gibt es nicht. Ersatzweise wurde mit dem **Quellcode von pmg-api 
 
 Dabei gefundene und behobene Fehler der Erweiterung: Links in `<style>` innerhalb von SVG blieben erhalten, sehr viele schließende Klammern hielten den Filter auf, ein stummer TLS-Server überschritt die Zeitgrenze, und der Selbsttest scheiterte an der Ladereihenfolge der Gateway-Module.
 
-Zu 0.4.1 geprüft: Das nginx-Beispiel zur Begrenzung von `/api/gateway/` (Installationsanleitung, Abschnitt 3) lässt mit nginx 1.24 nur die eingetragene Adresse zu, auch bei verschleierten Pfaden. Die Gateway-Erweiterung selbst ist seit 0.4.0 unverändert.
+Zu 0.4.1 geprüft: Das nginx-Beispiel zur Begrenzung von `/api/gateway/` (Installationsanleitung, Abschnitt 3) lässt mit nginx 1.24 nur die eingetragene Adresse zu, auch bei verschleierten Pfaden.
+
+Zu 0.4.5 geprüft: Bilder bleiben erhalten. 18.000 zufällig zusammengesetzte schädliche HTML-Inhalte wurden in Chromium wirklich geöffnet; angefordert wurden dabei ausschließlich Bilder. Der erste Lauf zeigte, dass externe Stylesheets als Links im Portal registriert wurden; das ist behoben. Mit ausgeschalteten Bildern bleibt das Ergebnis der 120.000 Inhalte unverändert.
 
 ## Rückmeldung aus der ersten Installation
 
@@ -44,7 +46,7 @@ Die Einrichtung des Verzeichnisdienstes wies ein Dienstkonto in der Schreibweise
 
 Der Mailserver ist dort nur über Port 25 ohne Verschlüsselung erreichbar. 0.4.3 ergänzt dafür das interne Relay, geprüft gegen einen lokalen SMTP-Server (Simulation).
 
-Der Pilot am echten Mail-Gateway (PMG 9.1) hat mit einem Postfach begonnen. Laut Rückmeldung führen Links in der Test-E-Mail zum Portal. Alle weiteren Prüfungen des Pilotbetriebs stehen aus. Seit 0.4.4 zeigen Portal und Fachbereich Adressen im Klartext.
+Der Pilot am echten Mail-Gateway (PMG 9.1) hat mit einem Postfach begonnen. Laut Rückmeldung vom 28.12.2026 führen Links in Test-E-Mail und Newsletter zum Portal, die Benachrichtigung der Linkprüfung kommt per E-Mail an, und der Test mit angehaltenem Portal ist erledigt. Im Newsletter fehlten die Bilder, behoben mit 0.4.5; die Bestätigung auf dem Gateway steht aus. Seit 0.4.4 zeigen Portal und Fachbereich Adressen im Klartext.
 
 ## Durchlauf im echten Stack
 
@@ -74,9 +76,9 @@ Im Durchlauf gefundene und behobene Fehler: Nach einem Update konnte das Backend
 
 - eigene Prüfung am echten Active Directory (nur Rückmeldung zur Anmeldung), echte Windows-Anmeldung an Domänen-PC oder Terminalserver
 - Update einer bestehenden Installation von 0.2.0 auf 0.3.0 mit den Skripten (nur die Datenbankmigration ist geprüft)
-- eigene Prüfung auf einem laufenden Proxmox Mail Gateway (nur erste Rückmeldung aus dem Pilot); Cluster, Portalausfall und Dauerbetrieb dort
-- Darstellung umgeschriebener E-Mails in Outlook, Webmailer und auf dem Smartphone
-- Update einer bestehenden Installation von 0.3.0 oder 0.4.3 auf 0.4.4
+- eigene Prüfung auf einem laufenden Proxmox Mail Gateway (nur Rückmeldungen aus dem Pilot); Cluster und Dauerbetrieb dort
+- Darstellung umgeschriebener E-Mails in Outlook und auf dem Smartphone; Webmailer nur nach Bildschirmfotos aus dem Pilot
+- Update einer bestehenden Installation von 0.3.0 oder 0.4.4 auf 0.4.5
 - gemeinsame Anmeldung über OpenID Connect (noch nicht entwickelt)
 - OWASP ZAP, Prüfung mit Screenreader
 - Installation als App auf echten Android-, iOS- und Windows-Geräten

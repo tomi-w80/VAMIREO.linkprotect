@@ -6,7 +6,7 @@ Stand: 28.12.2026 · Entwurf zur Abstimmung
 
 | ID | Fachanforderung | Stufe |
 |---|---|---|
-| LP-01 | Eingehende externe Links aus Text-/HTML-Mails durch Referenzen auf das eigene Portal ersetzen. Keine externen Ziel-URLs in Token. Fehlerfall: sicher defangen, nie unbearbeitet durchlassen. | MUSS |
+| LP-01 | Eingehende externe Links aus Text-/HTML-Mails durch Referenzen auf das eigene Portal ersetzen. Keine externen Ziel-URLs in Token. Fehlerfall: sicher defangen, nie unbearbeitet durchlassen. Bilder von öffentlichen Webservern sind keine Links und bleiben erhalten, je Installation abschaltbar (entschieden am 28.12.2026). | MUSS |
 | LP-02 | Portal: Domain im Klartext, aber nicht anklickbar (geändert und freigegeben am 28.12.2026, vorher entschärft), Status, verständlicher Warnhinweis, Abbruch, keine automatische Weiterleitung. | MUSS |
 | LP-03 | Unbekannt standardmäßig sperren; Freigabe anfordern, Prüfung durch fachlich berechtigte IT-Person. Einzelne URL und zeitlich begrenzte Freigaben. | MUSS |
 | LP-04 | Exakte Domain-Whitelist/-Blacklist, Sperre vor Freigabe, erneute Prüfung im Moment der Weiterleitung; HTTP- und nicht unterstützte Ziele gesperrt. | MUSS |
@@ -23,7 +23,7 @@ Nicht Bestandteil der ersten Phase: Live-Webseitenanalyse, QR-Code-/Anhangserken
 
 ## Abweichungen von VAMIREO.sys zur Freigabe
 
-Diese Abweichungen von MUSS-Vorgaben sind umgesetzt. A-04 ist freigegeben (28.12.2026), A-01 bis A-03 sind **noch nicht freigegeben** (LP-OE09).
+Diese Abweichungen von MUSS-Vorgaben sind umgesetzt. Der Auftraggeber hat am 28.12.2026 entschieden: A-04 ist freigegeben, A-01 ist für linkprotect nicht notwendig, A-02 und A-03 bleiben **vorerst** so (LP-OE09).
 
 | Nr. | Vorgabe | Abweichung | Begründung |
 |---|---|---|---|

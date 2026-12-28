@@ -1,6 +1,6 @@
 # Installation und Betrieb
 
-Entwicklungsstand 0.4.4, **nicht für den Produktivbetrieb freigegeben**. Bitte auf einer Testmaschine und mit fiktiven Links verwenden. Die Einrichtung in der Oberfläche beschreibt das [Administrationshandbuch](ADMINISTRATION.md).
+Entwicklungsstand 0.4.5, **nicht für den Produktivbetrieb freigegeben**. Bitte auf einer Testmaschine und mit fiktiven Links verwenden. Die Einrichtung in der Oberfläche beschreibt das [Administrationshandbuch](ADMINISTRATION.md).
 
 ## 1. Voraussetzungen
 
@@ -86,7 +86,7 @@ Dann `docker compose up -d` ausführen. Das Backup muss die Keytab lesen können
 
 ```sh
 sh scripts/backup.sh
-sh scripts/restore.sh backups/linkprotect-0.4.4-JJJJMMTTTHHMMSSZ.tar.gpg
+sh scripts/restore.sh backups/linkprotect-0.4.5-JJJJMMTTTHHMMSSZ.tar.gpg
 ```
 
 Beispiel für ein tägliches Backup per Cron, mit Löschung nach 30 Tagen:
@@ -100,7 +100,7 @@ Kopieren Sie die Dateien zusätzlich auf ein anderes System. **Neuer Server:** R
 ## 7. Update
 
 ```sh
-sh scripts/update.sh v0.4.4
+sh scripts/update.sh v0.4.5
 ```
 
 Das Skript sichert zuerst, holt die angegebene Version, baut und migriert. Bei einem Fehler zeigt es die Befehle für den Rückweg.
@@ -152,7 +152,7 @@ sh /root/linkprotect-pmg/install.sh
 
 Das Skript lädt die Erweiterung zuerst in einem Prüfverzeichnis mit den Modulen des Gateways. Erst wenn das gelingt, fragt es nach Portaladresse und `GATEWAY_KEY` (steht in `.env` des Linkprotect-Servers), sichert Ihre `Defang.pm` nach `/var/backups/linkprotect` und startet `pmg-smtp-filter`, `pmgdaemon` und `pmgproxy` neu. Während des Neustarts nimmt das Gateway kurz keine E-Mails an; andere Server stellen sie danach erneut zu. Startet ein Dienst nicht, stellt das Skript die ursprüngliche Datei wieder her.
 
-Die Zugangsdaten liegen in `/etc/pmg/linkprotect.json`, lesbar nur für root und den Mailfilter. Bei einer eigenen Zertifizierungsstelle ergänzen Sie dort `"ca_file": "/pfad/zur/ca.pem"`. In einem Cluster wiederholen Sie die Installation auf jedem Knoten.
+Die Zugangsdaten liegen in `/etc/pmg/linkprotect.json`, lesbar nur für root und den Mailfilter. Bei einer eigenen Zertifizierungsstelle ergänzen Sie dort `"ca_file": "/pfad/zur/ca.pem"`. Sollen Bilder von fremden Servern entfernt werden, ergänzen Sie `"remote_images": false`. In einem Cluster wiederholen Sie die Installation auf jedem Knoten.
 
 ### 9.2 Ohne Mailverkehr prüfen
 
@@ -206,7 +206,7 @@ Je E-Mail steht dort, wie viele Links geschützt und wie viele entschärft wurde
 
 Nach der Abnahme erweitern Sie das Wer-Objekt schrittweise. **Sofort abschalten** können Sie jederzeit, indem Sie die Pilotregel deaktivieren; danach gilt wieder nur die bisherige Regel.
 
-Für ein Update kopieren Sie das neue Verzeichnis und starten `install.sh` erneut. Nach einem Update von Proxmox prüfen Sie, ob Ihre eigene Defang-Aktion noch vorhanden ist: Proxmox kann die Dateien überschreiben, in denen sie eingetragen ist.
+Für ein Update löschen Sie `/root/linkprotect-pmg` auf dem Gateway, kopieren das neue Verzeichnis dorthin und starten `install.sh` erneut. Zugangsdaten und Regeln bleiben erhalten. Nach einem Update von Proxmox prüfen Sie, ob Ihre eigene Defang-Aktion noch vorhanden ist: Proxmox kann die Dateien überschreiben, in denen sie eingetragen ist.
 
 ### 9.6 Entfernen
 

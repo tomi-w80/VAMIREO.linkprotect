@@ -17,6 +17,8 @@ my $FILES = join '|', qw(
     mp3 mp4 msg msi odp ods odt pdf php png ppt pptx rar rtf svg tif tiff txt vcf wav webp
     xls xlsm xlsx xml
 );
+# Names that are only valid inside a network.
+my $LOCAL = join '|', qw(arpa corp home internal intranet invalid lan local localdomain localhost localnet private);
 my $LABEL = qr{[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?};
 my $TLD = qr{(?:[a-z]{2,24}|[A-Z]{2,24}|(?i:xn--)[A-Za-z0-9-]{2,59})};
 
@@ -143,35 +145,79 @@ sub plain {
     return ($out, $changed);
 }
 
+# The normalized address of a picture on a public web server, otherwise undef.
+# Local names, IP addresses, ports and credentials would reach into the own network.
+sub image_url {
+    my ($value) = @_;
+    my ($kind, $url) = classify($value);
+    return undef if $kind ne 'web' || length($url) > 8192;
+    my ($scheme, $host, $rest) = $url =~ m{\A(https?)://([^/?#]+)(.*)\z}s or return undef;
+    return undef if $host !~ /\A(?:$LABEL\.)+$TLD\z/ || $host =~ /\.(?:$LOCAL)\z/i;
+    $rest =~ s{([\x00-\x20<>"`\\])}{sprintf '%%%02X', ord $1}ge;
+    return "$scheme://$host$rest";
+}
+
+my $CSS_URL = qr{url\s*\(\s*(?<value>"[^"]*"|'[^']*'|[^)]*)\s*\)?}i;
+
 sub css {
-    my ($css) = @_;
+    my ($css, $images) = @_;
     # Inside <svg> browsers read the content of <style> as markup.
-    my $tags = $css =~ s/<(?!!--)//g ? 1 : 0;
-    $tags = 1 if $css =~ s/\bwww\./www[.]/gi;
+    my $changed = $css =~ s/<(?!!--)//g ? 1 : 0;
     my $plain = $css;
+    $changed = 1 if $css =~ s/\bwww\./www[.]/gi;
     $plain =~ s{/\*.*?\*/}{}gs;
     $plain =~ s{\\([0-9a-f]{1,6})\s?}{my $n = hex $1; $n && $n < 0x110000 ? chr($n) : ''}gei;
     $plain =~ tr/\\//d;
-    return ($css, $tags)
+    return ($css, $changed)
         if $plain !~ m{url\s*\((?!\s*["']?\s*(?:cid:|data:image/))|\@import|//|expression\s*\(|behaviou?r\s*:|-moz-binding}i;
     # Something external: continue with the readable form and take the addresses out.
+    # Pictures that may stay are set aside, so that the last steps do not touch them.
+    my ($property, @saved) = ('');
+    $plain =~ tr/\x{E000}\x{E001}//d;
     $plain =~ s{\@import[^;]*;?}{}gi;
-    $plain =~ s{url\s*\(\s*(?!["']?\s*(?:cid:|data:image/))(?:"[^"]*"|'[^']*'|[^)]*)\s*\)?}{none}gi;
+    $plain =~ s{$CSS_URL|(?<end>[;\{\}])|(?<![\w-])(?<name>[a-z-]+)\s*:}{
+        my ($all, $value, $end, $name) = ($&, $+{value}, $+{end}, $+{name});
+        if (defined $end) { $property = '' }
+        elsif (defined $name) { $property = lc $name }
+        else {
+            $value =~ s/^["']|["']$//g;
+            my $keep;
+            if ($value =~ m{\A\s*(?:cid:|data:image/)[\w+/=:;,.\@%\s-]*\z}i) {
+                $keep = $value;
+            } elsif ($images && $property =~ /\Abackground(?:-image)?\z/) {
+                $keep = image_url($value);
+                # Entities would be decoded inside <svg><style>.
+                $keep = undef if defined $keep && $keep =~ /&(?:#|\w+;)/;
+                $keep =~ s{(['()])}{sprintf '%%%02X', ord $1}ge if defined $keep;
+            }
+            $all = 'none';
+            if (defined $keep) { push @saved, qq{url("$keep")}; $all = "\x{E000}$#saved\x{E001}" }
+        }
+        $all;
+    }gei;
     $plain =~ s{(?:https?:)?//}{}gi;
+    $plain =~ s/\bwww\./www[.]/gi;
     $plain =~ s{expression\s*\(|behaviou?r\s*:|-moz-binding\s*:}{x-removed:}gi;
     $plain =~ tr/<>//d;
+    $plain =~ s/\x{E000}(\d+)\x{E001}/$saved[$1]/g;
     return ($plain, 1);
 }
 
-my %DROP_TAG = map { $_ => 1 } qw(base object embed applet param portal);
+my %DROP_TAG = map { $_ => 1 } qw(base link object embed applet param portal);
 # Attributes that load or call something. "src" may still point into the mail itself.
 my %LOADS = map { $_ => 1 } qw(
     src background poster lowsrc dynsrc srcset imagesrcset data action formaction ping cite
     longdesc codebase classid archive manifest profile icon base src-disabled
 );
+# Where a remote picture is only a picture; v:* is Outlook.
+my %IMAGE = (
+    src => qr{\A(?:img|v:(?:fill|image|imagedata))\z},
+    background => qr{\A(?:body|table|thead|tbody|tfoot|tr|td|th)\z},
+);
 
+# With $images pictures on public web servers stay; everything else that loads is removed.
 sub html {
-    my ($html, $map, $depth) = @_;
+    my ($html, $map, $images, $depth) = @_;
     $depth //= 0;
     die "HTML zu tief verschachtelt\n" if $depth > 5;
     my ($out, $changed, $anchor, $raw_element) = ('', 0, 0, ''); # inside <a>, inside style/title/textarea
@@ -206,11 +252,13 @@ sub html {
             }
             if ($LOADS{$local}) {
                 if ($value =~ m{^\s*(?:cid:|data:image/(?!svg)|#)}i) { push @keep, [$name, $value]; next; }
-                $changed = 1;
+                my $image = $images && $IMAGE{$name} && $tag =~ $IMAGE{$name} ? image_url($value) : undef;
+                push @keep, [$name, $image] if defined $image;
+                $changed = 1 if !defined $image || $image ne $value;
                 next;
             }
             if ($local eq 'style') {
-                my ($new, $touched) = css($value);
+                my ($new, $touched) = css($value, $images);
                 $changed = 1 if $touched;
                 push @keep, [$name, $new];
                 next;
@@ -252,7 +300,7 @@ sub html {
     my $visible = sub {
         my ($raw, $decoded) = @_;
         if ($raw_element eq 'style') {
-            my ($new, $touched) = css($raw);
+            my ($new, $touched) = css($raw, $images);
             $changed = 1 if $touched;
             $out .= $new;
             return;
@@ -281,7 +329,7 @@ sub html {
             $out .= $raw;
         } elsif ($raw =~ /^<!--(\[if [^\]<>]*\]>)(.*)<!\[endif\]\s*-->$/is) {
             my ($condition, $inner) = ($1, $2);
-            my ($new, $touched) = html($inner, $map, $depth + 1);
+            my ($new, $touched) = html($inner, $map, $images, $depth + 1);
             $changed = 1 if $touched;
             $out .= $touched ? "<!--$condition$new<![endif]-->" : $raw;
         } else {
