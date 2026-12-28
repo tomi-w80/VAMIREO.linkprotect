@@ -14,3 +14,5 @@ Benachrichtigungen, frei konfigurierbare Rollen, vollständiges unveränderbares
 
 
 Migration 0003 ergänzt `users.directory_id` (eindeutige objectGUID, bei lokalen Konten NULL), die AD-Konfigurationsrevision und den letzten Revalidierungszeitpunkt je AD-Sitzung sowie `ldap_config` als Singleton mit Aktivierung, TLS-Verbindungsart, Server-FQDN, DNs, CA-Pem, verschlüsseltem Bind-Passwort und Revision. AD-Konten haben keinen Passwort-Hash und keine lokale MFA. Konfigurationsrevisionen machen alte AD-Sitzungen ungültig.
+
+Migration 0004 ergänzt `kerberos_config` (Singleton mit Aktivierung, Realm, Automatik und Revision), `user_sessions.kerberos_revision` (NULL bei lokalen und LDAP-Passwortsitzungen) sowie `kerberos_replay` mit SHA-256-Hash jedes akzeptierten Tokens und UTC-Zeitpunkt. Replay-Einträge werden bei folgenden Anmeldungen nach 24 Stunden entfernt. Die Keytab und Kerberos-Tickets werden nicht gespeichert. Die Konfigurationsrevision und LDAP-Revision werden bei geschützten Zugriffen geprüft.

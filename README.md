@@ -14,10 +14,11 @@ Selbst gehosteter Linkschutz für externe E-Mails. Er unterbricht einen Linkaufr
 - Logo-Upload mit ClamAV-Pflichtprüfung und serverseitiger Bildvalidierung; Produktlogo als Rückfall.
 - Fachliche Einzelfreigabe in separater Reviewer-Oberfläche.
 - AD-Anmeldung per LDAPS/STARTTLS, einmalige Zuordnung über objectGUID, genau eine Zugangsgruppe, serverseitige Sitzungsnachprüfung und Sys-Konfiguration mit Verbindungstest (noch keine Abnahme im echten AD).
+- Optionale Windows-Anmeldung per SPNEGO/Kerberos, AES-Keytab als Docker-Secret, Ticket-Replay-Schutz, lokaler 2FA-Fallback. Terminalserver-Abnahme steht aus.
 - Docker-Compose-Entwurf, Tests, CI und GHCR-Publikation bei freigegebenen Versionstags.
 - Perl-Adapter zum isolierten Testen mit PMG 9.1. Die laufende Defang-Konfiguration wird **nicht** verändert.
 
-**Noch offen:** vollständige Sys-Pflichtfunktionen einschließlich frei definierbarer Rollen, Kerberos/OIDC, SMTP, E-Mail-Worker, vollständiges Audit und automatisierte Löschung, Backup/Restore sowie produktive PMG-MIME-Integration und Abnahme (einschließlich AD). Bis dahin nur isolierte Tests mit fiktiven Links. Keine Nutzung durch Mitarbeitende.
+**Noch offen:** vollständige Sys-Pflichtfunktionen einschließlich frei definierbarer Rollen, OIDC, SMTP, E-Mail-Worker, vollständiges Audit und automatisierte Löschung, Backup/Restore sowie produktive PMG-MIME-Integration und Abnahme (einschließlich AD). Bis dahin nur isolierte Tests mit fiktiven Links. Keine Nutzung durch Mitarbeitende.
 
 ## Dokumentation
 

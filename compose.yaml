@@ -26,7 +26,7 @@ services:
       URL_ENCRYPTION_KEY: ${URL_ENCRYPTION_KEY:?Verschluesselungsschluessel fehlt}
       CLAMAV_HOST: clamav
       LINK_TTL_HOURS: ${LINK_TTL_HOURS:-168}
-    command: ["sh", "-ec", "alembic upgrade head && exec uvicorn app.main:app_factory --factory --host 0.0.0.0 --port 8000 --no-access-log --no-proxy-headers"]
+    command: ["sh", "-ec", "alembic upgrade head && exec uvicorn app.main:app_factory --factory --host 0.0.0.0 --port 8000 --h11-max-incomplete-event-size 65536 --no-access-log --no-proxy-headers"]
     depends_on:
       db:
         condition: service_healthy

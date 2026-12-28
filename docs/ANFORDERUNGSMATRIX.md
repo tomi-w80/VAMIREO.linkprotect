@@ -103,15 +103,15 @@ Stand 28.12.2026 · Phase 0.2.0 (Teilausbau), kein Abnahmenachweis. Die Anforder
 | TA-SSO16 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-SSO17 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-SSO18 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO19 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO20 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO21 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO22 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO23 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO24 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO25 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO26 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO27 | Offen; siehe verbindliche Vorgabe | 0.2 |
+| TA-SSO19 | Teilausbau: SPNEGO/Kerberos, Docker-Secret; KDC-Test/Abnahme prüfen | 0.2 |
+| TA-SSO20 | Teilausbau: AES-Keytab und MIT-AES-Profil, NTLM-Ablehnung | 0.2 |
+| TA-SSO21 | Teilausbau: AD-Zugangsgruppe, Kontoanlage ohne Rechte, Sitzungsnachprüfung | 0.2 |
+| TA-SSO22 | Teilausbau: DB-Hash-Replay-Sperre plus Kerberos-Bibliothek | 0.2 |
+| TA-SSO23 | Teilausbau: Keine Sys-Rechte; lokaler 2FA-Fallback | 0.2 |
+| TA-SSO24 | Teilausbau: Sys-Konfiguration und Keytab-Metadaten | 0.2 |
+| TA-SSO25 | Teilausbau: Optionaler Autologin, Abmelde-Unterdrückung und manueller Login | 0.2 |
+| TA-SSO26 | Teilausbau: Origin und eigener Header, Rate-Limits, getrennte Audit-Ereignisse | 0.2 |
+| TA-SSO27 | Teilausbau: Browser-GPO im Administrationshandbuch; echte Client-Abnahme offen | 0.2 |
 | TA-I01 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-I02 | Offen; siehe verbindliche Vorgabe | 0.2 |
 | TA-M01 | Offen; siehe verbindliche Vorgabe | 0.3 |
@@ -195,4 +195,6 @@ Stand 28.12.2026 · Phase 0.2.0 (Teilausbau), kein Abnahmenachweis. Die Anforder
 
 Die weiterhin als offen markierten Einzelanforderungen wurden noch nicht abschließend gegen die zentrale Vorgabe geprüft. Lokale Anmeldung, TOTP und Wiederherstellungscodes, feste Rollen, Sys-Benutzer/Organisation/Audit, Logo, Teile der Shell und Info/Handbuch sind jetzt im Teilausbau implementiert (siehe TESTREPORT). AD/Kerberos/OIDC, SMTP, dynamische Rechte, vollständige Sys-Seiten und alle produktiven Integrations-/Abnahmetests bleiben offen. Keine vollständige TA-Konformitätsbehauptung.
 
-LDAP-Nachtrag: siehe TESTREPORT und INSTALLATION. AD-Client aus der Vorlage übernommen. Kerberos/OIDC, vollständige Sys- und Fachrechte sowie produktive AD-Abnahme bleiben offen.
+LDAP-Nachtrag: siehe TESTREPORT und INSTALLATION. AD-Client aus der Vorlage übernommen. OIDC, vollständige Sys- und Fachrechte sowie produktive AD-Abnahme bleiben offen.
+
+Windows-Nachtrag: TA-SSO19–27 im Teilausbau; keine Abnahme im produktiven AD oder Terminalserver.

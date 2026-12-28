@@ -320,3 +320,130 @@ def test_samba_ad_end_to_end(env,security):
             assert directory_client.post("/api/auth/logout",headers=headers(result)).status_code==200
         for name in ("denied.test","disabled.test"):
             assert directory_client.post("/api/auth/login",json={"username":name,"password":"Only-TestUser-2026!"},headers=headers()).status_code==401
+
+# Kerberos API: actual parser and replay DB, fake native verifier in the unit test.
+import base64
+import struct
+from app.authn import kerberos
+from app.models import KerberosReplay
+
+WINDOWS="/api/auth/windows"
+
+def fake_keytab(enctype=18,host="portal.example.org",realm="EXAMPLE.TEST"):
+    def word(s): return struct.pack(">H",len(s))+s.encode()
+    key=b"f"*({17:16,18:32,23:16}.get(enctype,32))
+    record=(struct.pack(">H",2)+word(realm)+word("HTTP")+word(host)+
+            struct.pack(">IIBHH",1,0,1,enctype,len(key))+key+struct.pack(">I",257))
+    return b"\x05\x02"+struct.pack(">i",len(record))+record
+
+def test_keytab_parser():
+    raw=fake_keytab()
+    assert kerberos.parse_keytab(raw)==[{"principal":"HTTP/portal.example.org@EXAMPLE.TEST","kvno":257,
+        "enctype":18,"enctype_name":"AES256-SHA1","strong":True}]
+    assert not kerberos.parse_keytab(fake_keytab(23))[0]["strong"]
+    for bad in (raw[:-1],raw+b"x",b"\x05\x01",b"\x05\x02",raw[:10],b"\x05\x02"+struct.pack(">i",-100)):
+        with pytest.raises(ValueError): kerberos.parse_keytab(bad)
+
+def negotiate(c,token):
+    return c.post(WINDOWS,headers={**headers(),"Authorization":"Negotiate "+base64.b64encode(token).decode()})
+
+def test_windows_config_replay_access_and_revocation(env,monkeypatch,tmp_path):
+    c,engine,settings,ids=env
+    keytab=tmp_path/"http.keytab";monkeypatch.setenv("LINKPROTECT_KERBEROS_KEYTAB",str(keytab))
+    assert c.get(WINDOWS+"/status").json()=={"enabled":False,"auto_login":False}
+    assert c.post(WINDOWS,headers=headers()).status_code==404
+    assert c.get("/api/sys/kerberos").status_code==401
+    admin,_,_=admin_login(c)
+    fake,_=configure_ad(c,admin,engine,settings,monkeypatch)
+    form={"enabled":True,"realm":"EXAMPLE.TEST","auto_login":True,"revision":1}
+    assert c.put("/api/sys/kerberos",json=form,headers=headers(admin)).status_code==400
+    keytab.write_bytes(fake_keytab(23))
+    r=c.put("/api/sys/kerberos",json=form,headers=headers(admin));assert r.status_code==400 and "RC4" in r.text
+    keytab.write_bytes(fake_keytab())
+    assert c.put("/api/sys/kerberos",json={**form,"realm":"OTHER.TEST"},headers=headers(admin)).status_code==400
+    r=c.put("/api/sys/kerberos",json=form,headers=headers(admin))
+    assert r.status_code==200,r.text
+    assert r.json()["active"] and "ffffffff" not in r.text
+    assert c.put("/api/sys/kerberos",json=form,headers=headers(admin)).status_code==409
+    assert c.get(WINDOWS+"/status").json()=={"enabled":True,"auto_login":True}
+    assert c.post(WINDOWS,headers={"Origin":ORIGIN}).status_code==400
+    assert c.post(WINDOWS,headers={**headers(),"Origin":"https://other.example.org"}).status_code==403
+    r=c.post(WINDOWS,headers=headers());assert r.status_code==401 and r.headers["www-authenticate"]=="Negotiate"
+    assert negotiate(c,b"NTLMSSP\x00").status_code==401
+    assert c.post(WINDOWS,headers={**headers(),"Authorization":"Negotiate !!!"}).status_code==401
+    monkeypatch.setattr(kerberos,"accept",lambda tok,*args: ("empty.test" if tok==b"local" else "ad.test",b"mutual"))
+    with TestClient(create_app(settings),base_url=ORIGIN) as ad:
+        assert negotiate(ad,b"local").status_code==401
+        fake.member=False
+        assert negotiate(ad,b"denied").status_code==401
+        fake.member=True
+        assert negotiate(ad,b"denied").status_code==401
+        r=negotiate(ad,b"first");assert r.status_code==200,r.text
+        assert r.headers["www-authenticate"]=="Negotiate bXV0dWFs"
+        result=r.json()
+        assert result["auth_method"]=="kerberos" and result["user"]["source"]=="ad" and result["user"]["role"]=="none"
+        assert ad.get("/api/sys/kerberos").status_code==403
+        assert ad.get("/api/auth/session").json()["auth_method"]=="kerberos"
+        assert negotiate(ad,b"first").status_code==401
+        with Session(engine) as db:
+            assert len(db.scalars(select(KerberosReplay)).all())==3
+            assert all(len(e.token_hash)==64 for e in db.scalars(select(KerberosReplay)))
+        # LDAP password session is independent of Kerberos settings.
+        with TestClient(create_app(settings),base_url=ORIGIN) as ldap:
+            state=login(ldap,"ad.test","only-fake-directory-password")
+            assert state["auth_method"]=="ldap"
+            assert c.put("/api/sys/kerberos",json={**form,"enabled":False,"revision":2},headers=headers(admin)).status_code==200
+            assert ad.get("/api/auth/session").status_code==401
+            assert ldap.get("/api/auth/session").status_code==200
+        assert c.get("/api/sys/users").status_code==200
+        assert c.get(WINDOWS+"/status").json()["enabled"] is False
+        assert c.post(WINDOWS,headers=headers()).status_code==404
+
+@pytest.mark.skipif(os.getenv("LINKPROTECT_TEST_AD")!="1",reason="Fiktives Samba-Test-AD nicht gestartet.")
+def test_samba_kerberos_end_to_end(env,tmp_path,monkeypatch):
+    from pathlib import Path
+    c,engine,settings,ids=env
+    admin,_,_=admin_login(c)
+    certs=Path(__file__).resolve().parents[2]/"deploy/test-ad/certs"
+    realm="TESTAD.VAMIREO.TEST"
+    conf=tmp_path/"krb5.conf"
+    conf.write_text("[libdefaults]\n default_realm = "+realm+"\n dns_lookup_kdc = false\n dns_lookup_realm = false\n"
+      " dns_canonicalize_hostname = false\n rdns = false\n udp_preference_limit = 1\n"
+      " permitted_enctypes = aes256-cts-hmac-sha1-96 aes128-cts-hmac-sha1-96\n"
+      "[realms]\n "+realm+" = {\n kdc = 127.0.0.1:16088\n }\n")
+    monkeypatch.setenv("KRB5_CONFIG",str(conf))
+    monkeypatch.setenv("KRB5RCACHEDIR",str(tmp_path))
+    monkeypatch.setenv("LINKPROTECT_KERBEROS_KEYTAB",str(certs/"http.keytab"))
+    form={**LDAP_FORM,"host":"dc.testad.vamireo.test","base_dn":"DC=testad,DC=vamireo,DC=test",
+      "bind_dn":"CN=svc-linkprotect,OU=Testkonten,DC=testad,DC=vamireo,DC=test",
+      "bind_password":"Only-TestUser-2026!","access_group_dn":"CN=VAMIREO-linkprotect,CN=Users,DC=testad,DC=vamireo,DC=test",
+      "ca_certificates_pem":(certs/"ca.crt").read_text()}
+    assert c.put("/api/sys/ldap",json=form,headers=headers(admin)).status_code==200
+    r=c.put("/api/sys/kerberos",json={"enabled":True,"realm":realm,"auto_login":True,"revision":1},headers=headers(admin))
+    assert r.status_code==200,r.text
+    import gssapi
+    from gssapi.raw import acquire_cred_with_password
+    spnego=gssapi.OID.from_int_seq("1.3.6.1.5.5.2")
+    krb5=gssapi.OID.from_int_seq(kerberos.KRB5)
+    def ticket(user):
+        name=gssapi.Name(f"{user}@{realm}",gssapi.NameType.kerberos_principal)
+        creds=acquire_cred_with_password(name,b"Only-TestUser-2026!",usage="initiate",mechs=[krb5,spnego]).creds
+        ctx=gssapi.SecurityContext(name=gssapi.Name("HTTP@portal.example.org",gssapi.NameType.hostbased_service),
+             creds=gssapi.Credentials(creds),usage="initiate",mech=spnego,flags=[gssapi.RequirementFlag.mutual_authentication])
+        return ctx,ctx.step()
+    with TestClient(create_app(settings),base_url=ORIGIN) as ad:
+        for name in ("direct.test","nested.test"):
+            ctx,raw=ticket(name)
+            r=negotiate(ad,raw)
+            assert r.status_code==200,r.text
+            result=r.json()
+            assert result["user"]["username"]==name and result["user"]["role"]=="none" and result["auth_method"]=="kerberos"
+            ctx.step(base64.b64decode(r.headers["www-authenticate"].split(" ",1)[1]))
+            assert ctx.complete
+            assert negotiate(ad,raw).status_code==401
+            assert ad.get("/api/sys/users").status_code==403
+            assert ad.post("/api/auth/logout",headers=headers(result)).status_code==200
+        _,raw=ticket("denied.test")
+        assert negotiate(ad,raw).status_code==401
+        assert negotiate(ad,b"NTLMSSP\x00").status_code==401
+        assert negotiate(ad,b"bad").status_code==401

@@ -58,6 +58,7 @@ class UserSession(Base):
     stage: Mapped[str] = mapped_column(String(24))
     directory_revision: Mapped[int | None] = mapped_column(Integer, nullable=True)
     directory_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    kerberos_revision: Mapped[int | None] = mapped_column(Integer, nullable=True)
     pending_mfa: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     idle_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     absolute_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -91,3 +92,16 @@ class LdapConfig(Base):
     access_group_dn: Mapped[str] = mapped_column(String(1024), default="")
     ca_certificates_pem: Mapped[str] = mapped_column(Text, default="")
     revision: Mapped[int] = mapped_column(Integer, default=1)
+
+class KerberosConfig(Base):
+    __tablename__ = "kerberos_config"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    realm: Mapped[str] = mapped_column(String(253), default="")
+    auto_login: Mapped[bool] = mapped_column(Boolean, default=False)
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+
+class KerberosReplay(Base):
+    __tablename__ = "kerberos_replay"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

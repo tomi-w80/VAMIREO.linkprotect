@@ -1,0 +1,8 @@
+# Mit compose.yaml und compose.ldap.yaml verwenden; die Datei bleibt auf dem Docker-Host.
+services:
+  backend:
+    secrets:
+      - linkprotect-kerberos
+secrets:
+  linkprotect-kerberos:
+    file: ./secrets/kerberos.keytab

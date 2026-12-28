@@ -10,3 +10,6 @@ coverage/
 playwright-report/
 test-results/
 deploy/test-ad/certs/
+
+secrets/
+*.keytab

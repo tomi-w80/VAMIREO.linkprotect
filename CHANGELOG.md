@@ -11,12 +11,13 @@
 - AD/LDAP aus der recruiting-Referenz: LDAPS/STARTTLS mit zwingender Zertifikatsprüfung, eine verschachtelte Zugangsgruppe, objectGUID-Zuordnung und Sys-Verbindungstest.
 - AD-Konten ohne Rechte bei Erstlogin, expliziter Import und fachliche Rollenkopie, ausdrücklich bestätigte Umstellung lokaler Nicht-Sys-Konten, 15-Minuten-Revalidierung und konfigurationsbezogener Sitzungswiderruf. Migration 0003 und optionales AD-Netz.
 - Separater CI-Testjob mit Wegwerf-Samba-AD für LDAPS und STARTTLS.
+- Windows-Anmeldung (SPNEGO/Kerberos mit AES), Sys-Keytab-Status, optionaler automatischer Login, AD-Rechteprüfung, separater Sitzungswiderruf und Datenbank-Replay-Schutz (Migration 0004).
 
 ### Sicherheit
 - Pillow auf 13.0.0 aktualisiert, nachdem Trivy fünf kritische Befunde in 12.2.0 gemeldet hatte. Bilddekodierung zusätzlich bereits beim Öffnen auf PNG, JPEG und WebP begrenzt.
 
 ### Offen
-- Phase 2 ist noch nicht abgeschlossen. Kerberos/OIDC, Abnahme des AD-Anschlusses, frei definierbare Rollen, vollständige Sys-Vorgaben, echte Virenscanner-/Compose-Integration und Produktionsabnahme fehlen.
+- Phase 2 ist noch nicht abgeschlossen. OIDC, Abnahme des AD-/Kerberos-Anschlusses, frei definierbare Rollen, vollständige Sys-Vorgaben, echte Virenscanner-/Compose-Integration und Produktionsabnahme fehlen.
 
 ## [0.1.0] – 2026-12-28 (Entwicklungsstand)
 

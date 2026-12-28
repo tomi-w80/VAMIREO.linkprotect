@@ -44,7 +44,24 @@ Der zusätzliche Bridge-Netzanschluss ermöglicht ausgehende Verbindungen. Am Do
 5. „Verbindung testen“ prüft TLS, Bind, Base-DN und Gruppe ohne Speichern. Danach AD-Anmeldung aktivieren und speichern.
 6. Mit einem fiktiven Testkonto aus der Gruppe anmelden. Das Konto erhält zunächst keine Rechte; Sys weist explizit nur fachliche Rechte zu. Teste auch ein Nichtmitglied, ein gesperrtes Konto, einen falsch ausgestellten Servernamen und die Trennung von lokalem und AD-Zugang. Änderungen der Konfiguration widerrufen alle AD-Sitzungen beim nächsten Zugriff.
 
-Der Test im echten Kunden-AD ist noch ausstehend. Die neue CI nutzt ausschließlich eine fiktive Samba-Domäne; keine echten Verzeichnisdaten oder Passwörter einchecken. Kerberos/SSO wird in diesem Stand noch nicht angeboten.
+Der Test im echten Kunden-AD ist noch ausstehend. Die neue CI nutzt ausschließlich eine fiktive Samba-Domäne; keine echten Verzeichnisdaten oder Passwörter einchecken. Kerberos kann optional wie unten beschrieben im isolierten Test eingerichtet werden.
+
+## Windows-Anmeldung (optional, isolierter Test)
+
+Ein separates HTTP-Dienstkonto im AD anlegen, ohne administrative Rechte und ohne Delegation. Dem Konto einen eindeutigen SPN `HTTP/<FQDN aus PUBLIC_URL>` zuordnen. In AD AES128/AES256 aktivieren, dann eine neue Schlüsselversion erzeugen und eine MIT-Keytab (Format 0x0502) für **genau** diesen Serviceprincipal exportieren. Die Datei darf nur AES-Schlüssel (17, 18, 19, 20) und keine anderen Principals enthalten. SPN-Eindeutigkeit, KVNO, Realm und DNS-Name durch die AD-Administration kontrollieren. Kein NTLM, kein RC4/DES. Bei der Keytab-Erzeugung niemals Passwörter oder Schlüssel in Shell-Aufzeichnungen, GitHub oder Tickets schreiben.
+
+Die Datei lokal im Installationsverzeichnis unter `secrets/kerberos.keytab` ablegen. Verzeichnis und Datei restriktiv schützen; beim Standard-Compose-Dateisecret gelten die Host-Dateirechte. Beispiel für den nicht-root Container-UID mit rootful Docker (bei UID-Mapping entsprechend anpassen):
+
+```sh
+sudo install -d -m 0700 secrets
+# /geschuetzter/pfad/http.keytab ist die von eurer AD-Administration bereitgestellte Datei.
+sudo install -o 10001 -g 10001 -m 0400 /geschuetzter/pfad/http.keytab secrets/kerberos.keytab
+docker compose -f compose.yaml -f compose.ldap.yaml -f compose.kerberos.yaml up -d --build
+```
+
+Der Compose-Secret-Mount stellt die Datei unter `/run/secrets/linkprotect-kerberos` nur im Backend bereit. Keine Keytab in .env, Image, Repository oder Datenbank. Das Backend nutzt ein restriktives MIT-Kerberos-Profil; der Reverse Proxy muss sowohl `Authorization: Negotiate` als auch `WWW-Authenticate: Negotiate` unverändert transportieren und angemessen große Header (bis 32 KiB Token) unterstützen. Diese Header nicht loggen. Die Kerberos-Anmeldung nur über das konfigurierte HTTPS-Portal, nicht über IP-Adressen oder Aliasnamen.
+
+Danach AD/LDAP einrichten und testen, Sys → Anbindungen → Windows-Anmeldung öffnen, Realm speichern und Metadaten kontrollieren. Erst bei fehlerfreiem Status aktivieren. Gruppenrichtlinien und Tests siehe Administrationshandbuch. Noch kein Einsatz mit realen Mitarbeitenden; produktive Keytab-Rotation und Browser-Abnahme stehen aus.
 
 ## Registrierung testen
 

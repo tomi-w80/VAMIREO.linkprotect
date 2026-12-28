@@ -6,3 +6,6 @@
 **/dist
 **/*.sqlite*
 deploy/test-ad/certs/
+
+secrets/
+**/*.keytab

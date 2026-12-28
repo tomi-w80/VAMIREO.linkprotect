@@ -18,12 +18,12 @@ def digest(token: str) -> str:
 def csrf(key: bytes, token: str) -> str:
     return hmac.new(key, b"csrf-v1:" + token.encode(), hashlib.sha256).hexdigest()
 
-def create(db, user: User, stage: str, directory_revision=None):
+def create(db, user: User, stage: str, directory_revision=None, kerberos_revision=None):
     token = secrets.token_urlsafe(32)
     current = now()
     active = stage == "active"
     sess = UserSession(token_hash=digest(token), user_id=user.id, stage=stage,
-                       directory_revision=directory_revision, directory_checked_at=current if directory_revision is not None else None,
+                       directory_revision=directory_revision, kerberos_revision=kerberos_revision, directory_checked_at=current if directory_revision is not None else None,
                        idle_until=current + timedelta(minutes=30 if active else 10),
                        absolute_until=current + timedelta(hours=10) if active else current + timedelta(minutes=10))
     db.add(sess)
@@ -63,6 +63,15 @@ def load(db, request: Request, key: bytes, *, stages=("active",), mutation=False
     if user.source=="ad":
         if sess.stage!="active" or encryption_key is None:
             raise HTTPException(403,"Anmeldung nicht zulässig.")
+        if sess.kerberos_revision is not None:
+            from .kerberos import config
+            from .accounts import audit
+            cfg=config(db)
+            if not cfg.enabled or cfg.revision!=sess.kerberos_revision:
+                db.delete(sess)
+                audit(db,"windows_session_revoked",user.id,user.id)
+                db.commit()
+                raise HTTPException(401,"Windows-Sitzung nicht mehr gültig. Bitte erneut anmelden.")
         from .ldap_accounts import verify_session
         verify_session(db,user,sess,encryption_key)
     if touch and sess.stage == "active" and aware(sess.idle_until) < min(now()+timedelta(minutes=29),aware(sess.absolute_until)):

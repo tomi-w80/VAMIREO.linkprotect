@@ -8,6 +8,6 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* /etc/samba/smb.conf
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
-EXPOSE 389 636
+EXPOSE 389 636 88/tcp 88/udp
 HEALTHCHECK --interval=5s --timeout=5s --retries=60 CMD test -f /var/lib/samba/.provisioned && bash -c "</dev/tcp/127.0.0.1/636" || exit 1
 ENTRYPOINT ["/entrypoint.sh"]

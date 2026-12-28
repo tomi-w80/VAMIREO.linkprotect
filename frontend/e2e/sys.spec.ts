@@ -22,6 +22,7 @@ test("Sys shell: organizational logo and roles, restricted navigation",async({pa
  await expect(page.getByRole("button",{name:"Auf Produktlogo zurücksetzen"})).toBeDisabled();
 });
 test("Local setup: password change and enrollment without shell",async({page})=>{
+ await page.route("**/api/auth/windows/status",r=>r.fulfill({json:{enabled:false,auto_login:false}}));
  await page.route("**/api/branding",r=>r.fulfill({json:{name:"",has_logo:false}}));
  await page.route("**/api/auth/session",r=>r.fulfill({status:401,json:{detail:"Bitte anmelden."}}));
  await page.route("**/api/auth/login",r=>r.fulfill({json:auth(admin,"password_change")}));
@@ -97,4 +98,50 @@ test("AD reviewer settings cannot change local password",async({page})=>{
  await expect(page.getByRole("heading",{name:"AD-Konto",exact:true})).toBeVisible();
  await expect(page.getByRole("button",{name:"Passwort ändern"})).toHaveCount(0);
  await expect(page.getByRole("button",{name:"AD / LDAP",exact:true})).toHaveCount(0);
+});
+test("Windows auto login falls back; successful manual Windows login and logout suppress reentry",async({page})=>{
+ const windowsUser={...reviewer,source:"ad",role:"reviewer"};
+ let attempts=0;
+ await page.route("**/api/branding",r=>r.fulfill({json:{name:"Test",has_logo:false}}));
+ await page.route("**/api/auth/session*",r=>r.fulfill({status:401,json:{detail:"Bitte anmelden."}}));
+ await page.route("**/api/auth/windows/status",r=>r.fulfill({json:{enabled:true,auto_login:true}}));
+ await page.route("**/api/auth/windows",r=>{
+  expect(r.request().headers()["x-vamireo-login"]).toBe("1");
+  attempts++;
+  return attempts===1?r.fulfill({status:401,json:{detail:"Fehlgeschlagen."}}):r.fulfill({json:{...auth(windowsUser),auth_method:"kerberos"}});
+ });
+ await page.route("**/api/auth/logout",r=>r.fulfill({json:{ok:true}}));
+ await page.route("**/api/work/links",r=>r.fulfill({json:[]}));
+ await page.goto("/app");
+ await expect(page.getByRole("alert")).toContainText("Windows-Anmeldung fehlgeschlagen");
+ await expect(page.getByRole("button",{name:"Anmelden",exact:true})).toBeEnabled();
+ await page.getByRole("button",{name:"Mit Windows-Anmeldung anmelden"}).click();
+ await expect(page.getByRole("heading",{name:"Links und Freigaben"})).toBeVisible();
+ await page.getByRole("button",{name:"Profilmenü"}).click();
+ await page.getByRole("button",{name:"Abmelden"}).click();
+ await expect(page.getByRole("button",{name:"Mit Windows-Anmeldung anmelden"})).toBeEnabled();
+ expect(attempts).toBe(2);
+});
+test("Sys Windows settings show metadata and update without key material",async({page})=>{
+ const cfg={enabled:false,auto_login:false,realm:"EXAMPLE.TEST",revision:1,active:false,service_principal:"HTTP/portal.example.org@EXAMPLE.TEST",entries:[{principal:"HTTP/portal.example.org@EXAMPLE.TEST",kvno:2,enctype:18,enctype_name:"AES256-SHA1",strong:true}],problems:[]};
+ await page.route("**/api/auth/session",r=>r.fulfill({json:auth()}));
+ await page.route("**/api/branding",r=>r.fulfill({json:{name:"Test",has_logo:false}}));
+ await page.route("**/api/sys/users",r=>r.fulfill({json:[admin]}));
+ let current=cfg;
+ await page.route("**/api/sys/kerberos",r=>{
+  if(r.request().method()==="PUT"){
+   const body=r.request().postDataJSON();expect(body).toEqual({enabled:true,auto_login:true,realm:"EXAMPLE.TEST",revision:1});
+   current={...cfg,...body,active:true,revision:2};
+  }
+  return r.fulfill({json:current});
+ });
+ await page.goto("/app");
+ await page.getByRole("button",{name:"Windows-Anmeldung",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Keytab-Status"})).toBeVisible();
+ await expect(page.getByText("AES256-SHA1 (18)")).toBeVisible();
+ await page.getByLabel("Windows-Anmeldung aktivieren").check();
+ await page.getByLabel("Automatische Anmeldung versuchen").check();
+ await page.getByRole("button",{name:"Speichern"}).click();
+ await expect(page.getByText("Windows-Konfiguration gespeichert.")).toBeVisible();
+ await expect(page.getByText("Windows-Anmeldung eingerichtet",{exact:true})).toBeVisible();
 });

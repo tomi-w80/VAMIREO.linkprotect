@@ -30,4 +30,19 @@ if [ ! -f /var/lib/samba/private/sam.ldb ]; then
   samba-tool user disable disabled.test
   touch /var/lib/samba/.provisioned
 fi
+# Separate synthetic HTTP service principal; only AES.
+if ! samba-tool user show svc-linkprotect-http >/dev/null 2>&1; then
+  samba-tool user create svc-linkprotect-http --random-password --userou="OU=Testkonten" --use-username-as-cn
+  samba-tool spn add "HTTP/portal.example.org" svc-linkprotect-http
+  ldbmodify -H /var/lib/samba/private/sam.ldb >/dev/null <<LDIF
+dn: CN=svc-linkprotect-http,OU=Testkonten,DC=testad,DC=vamireo,DC=test
+changetype: modify
+replace: msDS-SupportedEncryptionTypes
+msDS-SupportedEncryptionTypes: 24
+LDIF
+  samba-tool user setpassword svc-linkprotect-http --random-password >/dev/null
+fi
+rm -f /var/lib/samba/http.keytab
+samba-tool domain exportkeytab /var/lib/samba/http.keytab --principal="HTTP/portal.example.org" >/dev/null
+chmod 600 /var/lib/samba/http.keytab
 exec samba --foreground --no-process-group --debug-stdout -d 1

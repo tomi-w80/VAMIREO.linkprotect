@@ -1,7 +1,8 @@
-import {useEffect,useState,type FormEvent,type ReactNode} from "react";
+import {useEffect,useState,useRef,type FormEvent,type ReactNode} from "react";
 import {useQuery,useQueryClient} from "@tanstack/react-query";
 import {api,ApiError,fmt,roleNames,type AuthState,type User,type Role,type Org,type RuleRole,type AuditRow,type WorkLink} from "./sysClient";
 import {LdapPage,AdImport} from "./ldapPage";
+import {KerberosPage} from "./kerberosPage";
 import {BrandLogo,useBranding} from "./branding";
 import {Icon,type IconName} from "./components/shell/Icon";
 import {Disclosure} from "./components/shell/Disclosure";
@@ -14,19 +15,19 @@ import "./workspace.css";
 
 const errorText=(e:unknown)=>e instanceof Error?e.message:"Ein Fehler ist aufgetreten.";
 const statusNames:Record<string,string>={review:"Prüfung erforderlich",requested:"Angefragt",approved:"Freigegeben",blocked:"Gesperrt"};
-const eventNames:Record<string,string>={login_failed:"Anmeldung fehlgeschlagen",password_verified:"Passwort geprüft",password_changed:"Passwort geändert",mfa_failed:"2FA fehlgeschlagen",mfa_enrolled:"2FA eingerichtet",login_success:"Anmeldung erfolgreich",logout:"Abmeldung",user_created:"Benutzer angelegt",user_access_changed:"Zugriff geändert",organization_updated:"Organisation geändert",logo_changed:"Logo geändert",logo_reset:"Logo zurückgesetzt",bootstrap_admin:"Erstadministration angelegt",ldap_config_updated:"AD-Konfiguration geändert",ldap_test_success:"AD-Verbindung erfolgreich",ldap_test_failed:"AD-Verbindung fehlgeschlagen",ldap_unavailable:"AD nicht verfügbar",ad_user_created:"AD-Konto angelegt",ad_user_imported:"AD-Konto übernommen",ad_user_converted:"Auf AD umgestellt",ad_session_revoked:"AD-Sitzung widerrufen",ad_session_unverified:"AD-Sitzung nicht verifizierbar"};
-type Page="users"|"roles"|"organization"|"audit"|"links"|"info"|"changelog"|"handbook"|"settings"|"ldap";
+const eventNames:Record<string,string>={login_failed:"Anmeldung fehlgeschlagen",password_verified:"Passwort geprüft",password_changed:"Passwort geändert",mfa_failed:"2FA fehlgeschlagen",mfa_enrolled:"2FA eingerichtet",login_success:"Anmeldung erfolgreich",logout:"Abmeldung",user_created:"Benutzer angelegt",user_access_changed:"Zugriff geändert",organization_updated:"Organisation geändert",logo_changed:"Logo geändert",logo_reset:"Logo zurückgesetzt",bootstrap_admin:"Erstadministration angelegt",ldap_config_updated:"AD-Konfiguration geändert",ldap_test_success:"AD-Verbindung erfolgreich",ldap_test_failed:"AD-Verbindung fehlgeschlagen",ldap_unavailable:"AD nicht verfügbar",ad_user_created:"AD-Konto angelegt",ad_user_imported:"AD-Konto übernommen",ad_user_converted:"Auf AD umgestellt",ad_session_revoked:"AD-Sitzung widerrufen",ad_session_unverified:"AD-Sitzung nicht verifizierbar",windows_config_updated:"Windows-Konfiguration geändert",windows_login_success:"Windows-Anmeldung erfolgreich",windows_login_failed:"Windows-Anmeldung fehlgeschlagen",windows_session_revoked:"Windows-Sitzung widerrufen",ldap_login_success:"LDAP-Anmeldung erfolgreich",ldap_login_failed:"LDAP-Anmeldung fehlgeschlagen",local_login_success:"Lokale Anmeldung erfolgreich",local_login_failed:"Lokale Anmeldung fehlgeschlagen"};
+type Page="users"|"roles"|"organization"|"audit"|"links"|"info"|"changelog"|"handbook"|"settings"|"ldap"|"kerberos";
 type NavEntry={id:Page;label:string;icon:IconName};
 type NavGroup={id:string;label:string;icon:IconName;items:NavEntry[]};
 const sysNav:NavGroup[]=[
  {id:"users",label:"Benutzer und Rechte",icon:"users",items:[{id:"users",label:"Benutzer",icon:"users"},{id:"roles",label:"Rollen und Rechte",icon:"shield"}]},
  {id:"org",label:"Organisation",icon:"home",items:[{id:"organization",label:"Organisation",icon:"home"}]},
- {id:"connections",label:"Anbindungen",icon:"system",items:[{id:"ldap",label:"AD / LDAP",icon:"system"}]},
+ {id:"connections",label:"Anbindungen",icon:"system",items:[{id:"ldap",label:"AD / LDAP",icon:"system"},{id:"kerberos",label:"Windows-Anmeldung",icon:"shield"}]},
  {id:"system",label:"System",icon:"system",items:[{id:"audit",label:"Audit-Protokoll",icon:"shield"}]},
 ];
 const infoNav:NavGroup={id:"info",label:"Info",icon:"info",items:[{id:"info",label:"Software-Info",icon:"info"},{id:"changelog",label:"Changelog",icon:"applications"},{id:"handbook",label:"Handbuch",icon:"applications"}]};
 const workNav:NavGroup[]=[{id:"work",label:"Linkschutz",icon:"shield",items:[{id:"links",label:"Links und Freigaben",icon:"shield"}]}];
-const labels:Record<Page,string>={users:"Benutzer",roles:"Rollen und Rechte",organization:"Organisation",audit:"Audit-Protokoll",links:"Links und Freigaben",info:"Software-Info",changelog:"Changelog",handbook:"Handbuch",settings:"Benutzereinstellungen",ldap:"AD / LDAP"};
+const labels:Record<Page,string>={users:"Benutzer",roles:"Rollen und Rechte",organization:"Organisation",audit:"Audit-Protokoll",links:"Links und Freigaben",info:"Software-Info",changelog:"Changelog",handbook:"Handbuch",settings:"Benutzereinstellungen",ldap:"AD / LDAP",kerberos:"Windows-Anmeldung"};
 const fmtRole=(role:Role)=>roleNames[role]||"Keine Rechte";
 
 export default function Workspace(){
@@ -56,7 +57,7 @@ export default function Workspace(){
      try{await api("/api/auth/logout","POST",undefined,state.csrf);}
      catch(e){if(!(e instanceof ApiError)||e.status!==401){throw e;}}
    }
-   client.clear();setState(null);setRecovery(null);
+   sessionStorage.setItem("lp-skip-windows","1");client.clear();setState(null);setRecovery(null);
  }
  if(!ready)return <div className="auth-page"><p role="status">Sitzung wird geprüft…</p></div>;
  if(fatal)return <div className="auth-page"><section className="auth-card"><h1>Verbindung nicht verfügbar</h1><p role="alert">{fatal}</p><button onClick={()=>{setReady(false);bootstrap();}}>Erneut versuchen</button></section></div>;
@@ -78,9 +79,30 @@ function AuthPanel({state,onState,onLogout}:{state:AuthState|null;onState:(s:Aut
  const [username,setUsername]=useState("");const [password,setPassword]=useState("");const [nextPassword,setNextPassword]=useState("");const [repeat,setRepeat]=useState("");const [code,setCode]=useState("");
  const [secret,setSecret]=useState("");const [busy,setBusy]=useState(false);const [error,setError]=useState("");
  const stage=state?.stage||"login";
+ const windows=useQuery({queryKey:["windows-status"],queryFn:()=>api<{enabled:boolean;auto_login:boolean}>("/api/auth/windows/status"),enabled:stage==="login"});
+ const autoAttempted=useRef(false);
+ const windowsRequest=useRef<AbortController|null>(null);
+ async function windowsLogin(){
+   if(windowsRequest.current)return;
+   setError("");setBusy(true);
+   const request=new AbortController();windowsRequest.current=request;
+   const timer=window.setTimeout(()=>request.abort(),8000);
+   try{
+     const result=await api<AuthState>("/api/auth/windows","POST",undefined,undefined,request.signal);
+     if(!request.signal.aborted)onState(result);
+   }catch{if(!request.signal.aborted)setError("Windows-Anmeldung fehlgeschlagen. Bitte normal anmelden.");
+           else setError("Windows-Anmeldung nicht verfügbar. Bitte normal anmelden.");}
+   finally{window.clearTimeout(timer);windowsRequest.current=null;setBusy(false);}
+ }
+ useEffect(()=>{
+   if(stage==="login"&&windows.data?.enabled&&windows.data.auto_login&&!busy&&!autoAttempted.current&&!sessionStorage.getItem("lp-skip-windows")){
+     autoAttempted.current=true;void windowsLogin();
+   }
+ },[stage,windows.data,busy]);
+
  useEffect(()=>{setPassword("");setNextPassword("");setRepeat("");setCode("");setSecret("");setError("");},[stage]);
  async function action(e:FormEvent){
-   e.preventDefault();setError("");setBusy(true);
+   e.preventDefault();autoAttempted.current=true;setError("");setBusy(true);
    try{
      if(stage==="login") onState(await api<AuthState>("/api/auth/login","POST",{username,password}));
      else if(stage==="password_change"){
@@ -104,6 +126,7 @@ function AuthPanel({state,onState,onLogout}:{state:AuthState|null;onState:(s:Aut
    {(stage==="mfa_setup"||stage==="mfa_verify")&&<label>Einmalcode{stage==="mfa_verify"?" oder Wiederherstellungscode":""}<input autoComplete="one-time-code" inputMode={stage==="mfa_setup"?"numeric":"text"} required maxLength={64} value={code} onChange={e=>setCode(e.target.value)}/></label>}
    <button type="submit" disabled={busy}>{busy?"Bitte warten…":stage==="login"?"Anmelden":"Bestätigen"}</button>
   </form>}
+  {stage==="login"&&windows.data?.enabled&&<button className="secondary" disabled={busy} onClick={()=>{autoAttempted.current=true;void windowsLogin();}}>Mit Windows-Anmeldung anmelden</button>}
   {error&&<p role="alert" className="alert">{error}</p>}
   {state&&<button className="secondary" disabled={busy} onClick={()=>onLogout().catch(e=>setError(errorText(e)))}>Anmeldung abbrechen</button>}
  </AuthFrame>;
@@ -127,7 +150,7 @@ function Authenticated({state,onLogout,onState}:{state:AuthState;onLogout:()=>Pr
     <button className="icon-btn mobile-menu" aria-label="Navigation öffnen" aria-expanded={drawer} onClick={()=>setDrawer(!drawer)}><Icon name="menu"/></button>
     <button className="brand-home" onClick={()=>selectPage(sys?"users":review?"links":"info")} aria-label="Startseite"><BrandLogo className="brand-thumb"/><span className="brand-name"><b>VAMIREO.linkprotect</b>{org?.name&&<small>{org.name}</small>}</span></button>
     <div className="topbar-actions"><button className="icon-btn" title="Benutzereinstellungen" aria-label="Benutzereinstellungen" onClick={()=>selectPage("settings")}><Icon name="gear"/></button>
-     <Disclosure buttonClass="avatar" buttonLabel="Profilmenü" button={<>{initials||"?"}</>} panelLabel="Profilmenü">{close=><><strong>{state.user.display_name}</strong><small>{state.user.source==="ad"?"AD-Konto":"Lokales Konto"} · {fmtRole(role)}</small><button className="secondary" onClick={()=>{selectPage("settings");close();}}>Benutzereinstellungen</button><button className="secondary" onClick={()=>{selectPage("info");close();}}>Info und Handbuch</button><button className="secondary" onClick={logout}>Abmelden</button></>}</Disclosure></div>
+     <Disclosure buttonClass="avatar" buttonLabel="Profilmenü" button={<>{initials||"?"}</>} panelLabel="Profilmenü">{close=><><strong>{state.user.display_name}</strong><small>{state.auth_method==="kerberos"?"Windows-Anmeldung":state.user.source==="ad"?"AD-Konto":"Lokales Konto"} · {fmtRole(role)}</small><button className="secondary" onClick={()=>{selectPage("settings");close();}}>Benutzereinstellungen</button><button className="secondary" onClick={()=>{selectPage("info");close();}}>Info und Handbuch</button><button className="secondary" onClick={logout}>Abmelden</button></>}</Disclosure></div>
   </header>
   {drawer&&<button className="nav-overlay" aria-label="Navigation schließen" onClick={()=>setDrawer(false)}/>}
   <aside className={"app-sidebar "+(drawer?"drawer-open":"")}>
@@ -142,6 +165,7 @@ function Authenticated({state,onLogout,onState}:{state:AuthState;onLogout:()=>Pr
    {page==="roles"&&sys&&<Roles/>}
    {page==="organization"&&sys&&<Organization state={state}/>}
    {page==="ldap"&&sys&&<LdapPage state={state}/>}
+   {page==="kerberos"&&sys&&<KerberosPage state={state}/>}
    {page==="audit"&&sys&&<Audit/>}
    {page==="links"&&review&&<Links state={state}/>}
    {page==="info"&&<Info onPage={selectPage}/>}
@@ -170,7 +194,7 @@ function UserRow({user,state,refresh}:{user:User;state:AuthState;refresh:()=>Pro
 }
 function Roles(){
  const q=useQuery({queryKey:["roles"],queryFn:()=>api<RuleRole[]>("/api/sys/roles")});
- const permissions:Record<string,string>={"sys.users.read":"Benutzer ansehen","sys.users.write":"Benutzer verwalten","sys.organization.read":"Organisation ansehen","sys.organization.write":"Organisation ändern","sys.audit.read":"Sys-Audit ansehen","sys.ldap.read":"AD-Konfiguration ansehen","sys.ldap.write":"AD-Konfiguration verwalten","link.read":"Links prüfen","link.decide":"Links freigeben oder sperren"};
+ const permissions:Record<string,string>={"sys.users.read":"Benutzer ansehen","sys.users.write":"Benutzer verwalten","sys.organization.read":"Organisation ansehen","sys.organization.write":"Organisation ändern","sys.audit.read":"Sys-Audit ansehen","sys.ldap.read":"AD-Konfiguration ansehen","sys.ldap.write":"AD-Konfiguration verwalten","sys.kerberos.read":"Windows-Konfiguration ansehen","sys.kerberos.write":"Windows-Konfiguration verwalten","link.read":"Links prüfen","link.decide":"Links freigeben oder sperren"};
  return <><p>Die integrierten Rollen sind strikt getrennt. Benutzerrechte werden unter Benutzer zugewiesen.</p><ErrorBox error={q.error}/><div className="role-grid">{q.data?.map(r=><section className="sys-card" key={r.id}><h2>{r.label}</h2>{r.permissions.length?<ul>{r.permissions.map(p=><li key={p}>{permissions[p]||p}</li>)}</ul>:<p>Keine fachlichen oder administrativen Rechte.</p>}</section>)}</div></>;
 }
 function Organization({state}:{state:AuthState}){

@@ -19,3 +19,7 @@ Nur Systemadministratoren erhalten die Sys-Navigation. Unter Organisation lassen
 ## AD-Konto
 
 Sofern Sys die Anbindung aktiviert hat, können Mitglieder der zugelassenen AD-Gruppe dasselbe Anmeldeformular mit ihrem gewohnten AD-Benutzernamen und Passwort nutzen. Die erste Anmeldung legt ein Konto ohne Rechte an; fachliche Rechte weist die IT in der Anwendung zu. Das AD-Passwort wird ausschließlich im AD verwaltet. Bei Gruppenausschluss, Sperre oder nicht verifizierbarer Sitzung ist eine erneute Anmeldung erforderlich. Lokale Systemadministratoren melden sich weiterhin unabhängig vom AD mit Passwort und TOTP an.
+
+## Windows-Anmeldung
+
+Wenn die IT die Windows-Anmeldung aktiviert hat, kann auf dem Domänen-PC oder Terminalserver die Schaltfläche „Mit Windows-Anmeldung anmelden“ genutzt werden. Die Anmeldung verwendet das Ticket des bereits angemeldeten Windows-Kontos; das Passwort wird nicht erneut eingegeben. Je nach Sys-Einstellung erfolgt der erste Versuch automatisch. Bei einem Fehler kann das normale Anmeldeformular genutzt werden. Die Rechte entsprechen dem AD-Konto; neue Konten haben zunächst keine fachlichen Rechte. Nach einer bewussten Abmeldung erfolgt im selben Browser-Tab keine automatische Wiederanmeldung.

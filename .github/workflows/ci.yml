@@ -28,6 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libkrb5-dev
       - run: pip install -r requirements-test.txt
       - run: |
           export DATABASE_URL="$TEST_DATABASE_URL" PUBLIC_URL=https://portal.example.org
@@ -47,23 +48,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libkrb5-dev
       - run: pip install -r backend/requirements-test.txt
       - name: Start synthetic Samba AD
         run: |
           bash deploy/test-ad/gen-certs.sh
           docker build -t linkprotect-test-ad deploy/test-ad
           docker run -d --name linkprotect-test-ad --hostname test-ad --cap-add SYS_ADMIN \
-            -p 127.0.0.1:636:636 -p 127.0.0.1:389:389 -v "$PWD/deploy/test-ad/certs:/certs:ro" linkprotect-test-ad
+            -p 127.0.0.1:636:636 -p 127.0.0.1:389:389 -p 127.0.0.1:16088:88/tcp -p 127.0.0.1:16088:88/udp -v "$PWD/deploy/test-ad/certs:/certs:ro" linkprotect-test-ad
           echo '127.0.0.1 dc.testad.vamireo.test' | sudo tee -a /etc/hosts
           for i in $(seq 1 90); do
             [ "$(docker inspect -f '{{.State.Health.Status}}' linkprotect-test-ad)" = healthy ] && break; sleep 2
           done
           [ "$(docker inspect -f '{{.State.Health.Status}}' linkprotect-test-ad)" = healthy ]
-      - name: LDAPS and STARTTLS against simulated AD
+          docker cp linkprotect-test-ad:/var/lib/samba/http.keytab deploy/test-ad/certs/http.keytab
+          chmod 600 deploy/test-ad/certs/http.keytab
+      - name: LDAPS, STARTTLS and Kerberos against simulated AD
         working-directory: backend
         env:
           LINKPROTECT_TEST_AD: '1'
-        run: python -m pytest -q tests/test_sys.py -k samba_ad_end_to_end
+        run: python -m pytest -q tests/test_sys.py -k "samba_ad_end_to_end or samba_kerberos_end_to_end"
       - name: Test container diagnostics
         if: failure()
         run: docker logs linkprotect-test-ad --tail 60

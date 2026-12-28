@@ -5,7 +5,7 @@ from .passwords import hash_password, policy_violations
 
 ROLES = {
     "none": {"label":"Keine Rechte","permissions":[]},
-    "sys_admin": {"label":"Systemadministration","permissions":["sys.users.read","sys.users.write","sys.organization.read","sys.organization.write","sys.audit.read","sys.ldap.read","sys.ldap.write"]},
+    "sys_admin": {"label":"Systemadministration","permissions":["sys.users.read","sys.users.write","sys.organization.read","sys.organization.write","sys.audit.read","sys.ldap.read","sys.ldap.write","sys.kerberos.read","sys.kerberos.write"]},
     "reviewer": {"label":"Linkprüfung","permissions":["link.read","link.decide"]},
 }
 

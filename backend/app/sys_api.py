@@ -1,6 +1,7 @@
 """Authenticated administration and separate reviewer endpoints."""
 from typing import Literal
 import hashlib
+import base64
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import Response as BinaryResponse
 from pydantic import BaseModel,Field
@@ -9,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 from cryptography.fernet import Fernet
 from app.models import User, UserSession, Organization, Audit, Link, now
-from app.authn import accounts, sessions, mfa, throttle, ldap_config, ldap_accounts
+from app.authn import accounts, sessions, mfa, throttle, ldap_config, ldap_accounts, kerberos
 from app.authn.directory import AuthRejected, DirectoryError
 from app.authn.ldap_config import LdapForm
 from app.authn.passwords import verify_password, hash_password, policy_violations
@@ -71,6 +72,7 @@ def router(settings, factory, version):
 
     def state(token,user,sess):
         return {"stage":sess.stage,"user":accounts.public(user),"csrf":sessions.csrf(key,token),
+                "auth_method":"kerberos" if sess.kerberos_revision is not None else "ldap" if user.source=="ad" else "local",
                 "permissions":accounts.ROLES.get(user.role,accounts.ROLES["none"])["permissions"] if sess.stage=="active" else []}
 
     def protect(db, request, role=None, mutation=False, stages=("active",), lock=False, touch=True):
@@ -100,7 +102,7 @@ def router(settings, factory, version):
                 # Never try LDAP for a local name, even after a failed password.
                 valid=verify_password(user.password_hash,body.password)
                 if not valid or not user.active:
-                    accounts.audit(db,"login_failed",user.id)
+                    accounts.audit(db,"local_login_failed",user.id)
                     db.commit()
                     raise HTTPException(401,"Anmeldung fehlgeschlagen.")
                 stage="password_change" if user.password_change_required else "mfa_verify" if user.mfa_secret else "mfa_setup"
@@ -109,13 +111,13 @@ def router(settings, factory, version):
                 revision=cfg.revision
                 if not cfg.enabled or (user and (not user.active or user.role=="sys_admin" or user.source!="ad")):
                     verify_password(None,body.password)
-                    accounts.audit(db,"login_failed",user.id if user else "unknown")
+                    accounts.audit(db,"ldap_login_failed",user.id if user else "unknown")
                     db.commit()
                     raise HTTPException(401,"Anmeldung fehlgeschlagen.")
                 try:
                     directory_user=ldap_config.directory(cfg,settings.encryption_key).authenticate(username,body.password)
                 except AuthRejected as exc:
-                    accounts.audit(db,"login_failed",user.id if user else "unknown")
+                    accounts.audit(db,"ldap_login_failed",user.id if user else "unknown")
                     db.commit()
                     msg="Keine Mitgliedschaft in der AD-Zugangsgruppe." if exc.code=="not_in_group" else "Anmeldung fehlgeschlagen."
                     raise HTTPException(401,msg) from None
@@ -139,8 +141,78 @@ def router(settings, factory, version):
             if old:
                 db.delete(old)
             token,sess=sessions.create(db,user,stage,directory_revision)
-            accounts.audit(db,"login_success" if user.source=="ad" else "password_verified",user.id,user.id)
+            accounts.audit(db,"ldap_login_success" if user.source=="ad" else "password_verified",user.id,user.id)
             db.commit()
+            sessions.set_cookie(response,token)
+            return state(token,user,sess)
+
+    @api.get("/api/auth/windows/status")
+    def windows_status():
+        with factory() as db:
+            cfg=kerberos.config(db)
+            active=cfg.enabled and kerberos.inspect(cfg,settings.public_url,ldap_config.get_config(db))["active"]
+            return {"enabled":bool(active),"auto_login":bool(active and cfg.auto_login)}
+
+    @api.post("/api/auth/windows")
+    def windows_login(request:Request,response:Response):
+        origin(request)
+        if request.headers.get("X-VAMIREO-Login")!="1":
+            raise HTTPException(400,"Ungültige Anmeldung.")
+        with factory() as db:
+            cfg=kerberos.config(db)
+            ldap=ldap_config.get_config(db)
+            info=kerberos.inspect(cfg,settings.public_url,ldap) if cfg.enabled else {"active":False}
+            if not info["active"]:
+                raise HTTPException(404,"Windows-Anmeldung nicht eingerichtet.")
+            realm,revision,ldap_revision=cfg.realm,cfg.revision,ldap.revision
+            auth=request.headers.get("Authorization")
+            # A challenge is not a failed credential. Independently limit both phases.
+            throttle.attempt(db,key,"windows-token" if auth else "windows-challenge",
+                             request.client.host if request.client else "unknown",120)
+            if not auth:
+                raise HTTPException(401,"Windows-Anmeldung erforderlich.",headers={"WWW-Authenticate":"Negotiate"})
+            def fail(subject="unknown"):
+                accounts.audit(db,"windows_login_failed",subject)
+                db.commit()
+                raise HTTPException(401,"Windows-Anmeldung fehlgeschlagen. Bitte normal anmelden.")
+            try:
+                raw=kerberos.decode_token(auth)
+                username,output=kerberos.accept(raw,info["service_principal"],realm)
+            except Exception:
+                # Do not log headers, tickets, native exceptions or principal names.
+                fail()
+            if not kerberos.register(db,raw):
+                fail()
+            throttle.attempt(db,key,"windows-account",username,8)
+            existing=db.scalar(select(User).where(User.username==username).with_for_update())
+            if existing and (existing.source!="ad" or not existing.active or existing.role=="sys_admin"):
+                fail(existing.id)
+            try:
+                directory_user,status,member=ldap_config.directory(ldap,settings.encryption_key).lookup(username)
+            except AuthRejected:
+                fail(existing.id if existing else "unknown")
+            except Exception:
+                accounts.audit(db,"windows_login_failed",existing.id if existing else "unknown")
+                db.commit()
+                raise HTTPException(503,"AD-Anmeldung derzeit nicht verfügbar.") from None
+            if status!="ok" or not member or directory_user.username.lower()!=username:
+                fail(existing.id if existing else "unknown")
+            cfg,ldap_current=kerberos.config(db),ldap_config.get_config(db)
+            if not cfg.enabled or cfg.revision!=revision or not ldap_current.enabled or ldap_current.revision!=ldap_revision:
+                raise HTTPException(409,"Anmeldekonfiguration geändert. Bitte erneut anmelden.")
+            try:
+                user,created=ldap_accounts.get_or_create(db,directory_user)
+                if created: accounts.audit(db,"ad_user_created",user.id,user.id)
+            except (HTTPException,IntegrityError):
+                db.rollback()
+                fail()
+            old=db.get(UserSession,sessions.digest(request.cookies.get(sessions.COOKIE,"")))
+            if old: db.delete(old)
+            token,sess=sessions.create(db,user,"active",ldap_revision,revision)
+            accounts.audit(db,"windows_login_success",user.id,user.id)
+            db.commit()
+            if output:
+                response.headers["WWW-Authenticate"]="Negotiate "+base64.b64encode(output).decode("ascii")
             sessions.set_cookie(response,token)
             return state(token,user,sess)
 
@@ -224,7 +296,8 @@ def router(settings, factory, version):
                 user.mfa_secret=blob
                 codes,user.recovery_hashes=mfa.recovery_codes(key)
             result=rotate(db,response,user,sess,"active")
-            accounts.audit(db,"mfa_enrolled" if setup else "login_success",user.id,user.id)
+            if setup: accounts.audit(db,"mfa_enrolled",user.id,user.id)
+            accounts.audit(db,"local_login_success",user.id,user.id)
             db.commit()
             if setup: result["recovery_codes"]=codes
             return result
@@ -382,6 +455,34 @@ def router(settings, factory, version):
             db.commit()
             return ldap_config.public(new)
 
+    @api.get("/api/sys/kerberos")
+    def windows_read(request:Request):
+        with factory() as db:
+            protect(db,request,role="sys_admin")
+            result=kerberos.inspect(kerberos.config(db),settings.public_url,ldap_config.get_config(db))
+            db.commit()
+            return result
+
+    @api.put("/api/sys/kerberos")
+    def windows_write(body:kerberos.KerberosForm,request:Request):
+        with factory() as db:
+            _,actor,_=protect(db,request,role="sys_admin",mutation=True)
+            old=kerberos.config(db,True)
+            if old.revision!=body.revision:
+                raise HTTPException(409,"Konfiguration wurde zwischenzeitlich geändert. Bitte neu laden.")
+            realm=body.realm.strip().upper()
+            if realm and not kerberos.fqdn(realm):
+                raise HTTPException(400,"Gültigen, vollqualifizierten Kerberos-Realm eingeben.")
+            from app.models import KerberosConfig
+            new=KerberosConfig(id=1,enabled=body.enabled,realm=realm,auto_login=body.auto_login,revision=old.revision+1)
+            info=kerberos.inspect(new,settings.public_url,ldap_config.get_config(db))
+            if body.enabled and info["problems"]:
+                raise HTTPException(400," ".join(info["problems"]))
+            db.merge(new)
+            accounts.audit(db,"windows_config_updated","kerberos",actor.id)
+            db.commit()
+            return info
+
     @api.post("/api/sys/ldap/test")
     def ldap_test(body:LdapForm,request:Request):
         with factory() as db:
@@ -474,7 +575,7 @@ def router(settings, factory, version):
         with factory() as db:
             protect(db,request,role="sys_admin")
             # Sys audit only: do not disclose target URLs, domains or link identifiers to Sys admins.
-            events=("login_failed","password_verified","password_changed","mfa_failed","mfa_enrolled","login_success","logout","user_created","user_access_changed","organization_updated","logo_changed","logo_reset","bootstrap_admin","ldap_config_updated","ldap_test_failed","ldap_test_success","ldap_unavailable","ad_user_created","ad_user_imported","ad_user_converted","ad_session_revoked","ad_session_unverified")
+            events=("login_failed","password_verified","password_changed","mfa_failed","mfa_enrolled","login_success","logout","user_created","user_access_changed","organization_updated","logo_changed","logo_reset","bootstrap_admin","ldap_config_updated","ldap_test_failed","ldap_test_success","ldap_unavailable","ad_user_created","ad_user_imported","ad_user_converted","ad_session_revoked","ad_session_unverified","windows_config_updated","windows_login_success","windows_login_failed","windows_session_revoked","ldap_login_success","ldap_login_failed","local_login_success","local_login_failed")
             rows=db.scalars(select(Audit).where(Audit.event.in_(events)).order_by(Audit.id.desc()).limit(200))
             result=[{"id":r.id,"event":r.event,"subject":r.subject,"actor":r.actor,"created_at":sessions.aware(r.created_at).isoformat()} for r in rows]
             db.commit()

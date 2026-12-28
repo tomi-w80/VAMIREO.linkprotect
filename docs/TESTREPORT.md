@@ -28,3 +28,12 @@ CI 0.2.0 (erster Lauf, 52259800400): PostgreSQL-Backend, Frontend und Frontend-I
 - SQLite-Migrationszyklus 0002 → 0003 → 0002 → 0003 → base erfolgreich; PostgreSQL-CI separat.
 - Neuer verpflichtender CI-Job für echte LDAPS- und STARTTLS-Tests gegen einen synthetischen lokalen Samba-AD-Testcontainer. Ergebnis offen; keine Abnahme im echten AD.
 - Frontend-Build erfolgreich, 2 Vitest-Tests und 7 Playwright-Tests bestanden (Chromium aus npm-Browserpaket, simulierte API-Antworten); AD-Konfigurations-/Verbindungstest-Oberfläche, leerer Passwortwert bei bestehendem Bind-Passwort, AD-Profil ohne lokale Passwortänderung sowie axe in geprüften Zuständen.
+
+
+## Windows-Anmeldung (Kerberos) – Teilausbau
+
+- Lokal: 33 Backend-Tests bestanden (SQLite); drei Samba-Tests sind ohne Test-AD bewusst übersprungen. Neue Tests: MIT-Keytab-Parser (AES/RC4, beschädigte Dateien), Konfiguration, Realm, Fremdherkunft, Negotiate-Challenge, NTLM-Ablehnung, atomarer Replay-Hash, Gruppenregel, lokale Kontokollision und unabhängiger Sitzungswiderruf.
+- Lokal: Alembic 0004 Upgrade, Downgrade auf 0003, erneutes Upgrade und Downgrade bis base bestanden (SQLite).
+- Frontend-Build und 2 Vitest-Tests erfolgreich, 9 Playwright-Tests bestanden. Windows-UI mit simulierten API-Antworten: automatischer Fehlversuch, manuelle Anmeldung, Abmelde-Unterdrückung und Keytab-Metadaten.
+- CI erweitert: echtes SPNEGO mit synthetischen Samba-KDC-Tickets, direkte/verschachtelte Gruppenzugehörigkeit, Mutual Authentication, Replay und Ausschluss fremder Gruppen. CI-Ergebnis für diesen Commit separat im PR prüfen.
+- Nicht getestet: echter Windows-/Terminalserver-Browser, Produktiv-AD, produktive TLS-Proxies, Compose mit ClamAV und PMG 9.1. Keine Produktionsabnahme.
