@@ -1,200 +1,202 @@
 # Anforderungsmatrix
 
-Stand 28.12.2026 · Phase 0.2.0 (Teilausbau), kein Abnahmenachweis. Die Anforderungen selbst stehen ausschließlich in [VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md) (bei Projektstart Fassung 1.3, Blob e81d45b5ffa3be7b1eac20013cd24661c251bf10). Nicht explizit verifizierte Anforderungen gelten als offen. Vollständige Zuordnung zu konkreten Abnahmetests wird fortgeschrieben.
+Stand 28.12.2026, Version 0.3.0. **Kein Abnahmenachweis.** Die Anforderungen stehen ausschließlich in [VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), geprüft gegen Fassung 1.3.
 
-| TA-ID | Stand | Zielphase / Nachweis |
-|---|---|---|
-| TA-G01 | Teilweise – Compose-Entwurf; Docker-Lauf offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-G02 | Teilweise – keine externen Runtime-Dienste im Pilot; Abnahme offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-G03 | Umgesetzt im Entwurf – separates Repository und Stack | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-G04 | Teilweise – Compose-Projektname, Volumes, Port; Paralleltest offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-G05 | Teilweise – deutsche Portaltexte/Dokumentation; weitere Seiten offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-G06 | Teilweise – UTC-Zeitpunkte; deutsch-lokalisierte Sys-Anzeige offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-G07 | Teilweise – minimierte Daten und verschlüsselte URL, Benutzerrechte offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-G08 | Offen – axe in zwei simulierten Portalzuständen ohne Verstöße, vollständige Abnahme ausstehend | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-G09 | Teilweise – keine unfertigen Sys-Seiten freigeschaltet | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-G10 | Teilweise – Schlüsselumgebung, keine fest eingebauten Geheimnisse; Prüfung offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-G11 | Teilweise – GPL-3.0-or-later; Kompatibilitätsprüfung aller Pakete offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-B01 | Teilweise – Compose nur Proxy-Port; Laufzeittest offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-B02 | Offen; siehe verbindliche Vorgabe | 0.4–0.5 |
-| TA-B03 | Teilweise – init-env.sh und .env.example; Installationsprüfung offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-B04 | Teilweise – Healthchecks; Containerstart offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-B05 | Offen; siehe verbindliche Vorgabe | 0.4–0.5 |
-| TA-B06 | Offen; siehe verbindliche Vorgabe | 0.4–0.5 |
-| TA-B07 | Offen; siehe verbindliche Vorgabe | 0.4–0.5 |
-| TA-B08 | Offen; siehe verbindliche Vorgabe | 0.4–0.5 |
-| TA-V01 | Teilweise – VERSION; Frontend-Build/Info noch abgleichen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-V02 | Teilweise – CHANGELOG.md; weitere Pflege fortlaufend | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-V03 | Teilweise – 0.1.0 gemergt; 0.2.0 Entwicklungszweig | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-V04 | Teilweise – 0.1.0 CI grün, 0.2.0 separat prüfen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-V05 | Offen – keine Produktionsfreigabe | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-K01 | Teilweise – Logo, Startseite, Name und Organisationsname | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-K02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-K03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-K04 | Teilweise – Darstellung und Passwort; übrige Einstellungen offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-K05 | Teilweise – Initialen, Profilmenü, Abmelden; Bild offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-K06 | Teilweise – dunkel-neutrale Kopfzeile | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-N01 | Teilweise – getrennte Navigation, feste exklusive Rollen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-N02 | Teilweise – Gruppen und Aufklappbarkeit | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-N03 | Teilweise – rollenabhängige Navigation | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-N04 | Teilweise – einklappbar und mobile Schublade | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-N05 | Teilweise – Tastatur/aria-current, Browser-Axe-Auszüge | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-N06 | Teilweise – zentrale Gruppen-Konfiguration in workspace.tsx; vollständiger Rechte-Test offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-F01 | Teilweise – eigenständige dunkelviolette Navigation | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-F02 | Teilweise – axe in geprüften Zuständen; vollständiger Nachweis offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-F03 | Teilweise – Tokens eingeführt, Restfarben offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-F04 | Teilweise – Farbe in ARCHITEKTUR | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-Q01 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-Q02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-Q03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-Q04 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-D01 | Teilweise – drei Modi; Initialisierung vor Zeichnen noch prüfen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-D02 | Teilweise – 360px-Browsertest grün; vollständige Abnahme offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-D03 | Teilweise – Systemfonts | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-S01 | Teilweise – Info für alle Rollen; Umfang prüfen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-S02 | Teilweise – serverseitige feste Rollen; granulare Rechte offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-S03 | Teilweise – Audit-Ereignisse mit Actor, vorher/nachher offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-O01 | Teilweise – Organisationsstammdaten; E-Mail/PDF offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-O02 | Teilweise – Logo, Vorschau, Reset, Typ/Größe, Scan; echter ClamAV-Test offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-O03 | Teilweise – Kopfzeile/Anmeldung/Warnportal; PDF/E-Mail offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-O04 | Teilweise – SVG serverseitig abgelehnt | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-O05 | Teilweise – originales Produktlogo, Software-Info; vollständig prüfen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-O06 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-A01 | Teilweise – lokale und AD-Konten; echtes AD noch abzunehmen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-A02 | Teilweise – gemeinsames Anmeldeformular und kein Fallback lokaler Konten; SSO offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-A03 | Teilweise – neue Konten ohne Rechte, explizite fachliche Rollenkopie | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-A04 | Teilweise – exklusive Sys-/Fachrollen, Selbständerung gesperrt | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-A05 | Teilweise – ausdrücklich bestätigte AD-Umstellung, keine stille Übernahme | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-L01 | Teilweise – AD-Anbindung implementiert; echter AD-Abnahmetest offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-L02 | Teilweise – LDAPS/STARTTLS, Pflichtprüfung, eigene CA; lokale TLS-Negativtests grün | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-L03 | Teilweise – ausschließlich read-only LDAP und verschlüsseltes Bind-Passwort; Dienstkonto durch Betreiber | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-L04 | Teilweise – eine Gruppe, nested membership geprüft; Samba-CI folgt | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-L05 | Teilweise – persistente eindeutige objectGUID und Namenskollisionstest | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-L06 | Teilweise – Erstlogin ohne Rechte, Einzelimport und explizite Fachrollenkopie | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-L07 | Teilweise – 15-Minuten-Revalidierung, 60s Poll ohne Idle-Verlängerung, Sperrtests simuliert | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-L08 | Teilweise – lokale Konten unabhängig von AD, Ausfallsimulation grün | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-L09 | Teilweise – Verbindungstest mit sicheren Fehlermeldungen, echte AD-Abnahme offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-P01 | Teilweise – lokale Sys-Konten mit 2FA, AD-Sys-Rolle serverseitig gesperrt | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-P02 | Teilweise – TOTP, zehn Einmal-Recoverycodes, Replay-Test | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-P03 | Teilweise – lokale MFA zwingend, Login-Stufen geprüft | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-P04 | Teilweise – Bootstrap-Skript und erzwungene MFA/Passwortwechsel | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-P05 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-P06 | Teilweise – Argon2id und Liste häufiger Passwörter | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-P07 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-R01 | Teilweise – sichere Cookies, CSRF, 30 Minuten Idle; Konfigurierbarkeit offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-R02 | Teilweise – konto- und adressbezogener DB-Limiter, Proxy-Konfiguration offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-R03 | Teilweise – serverseitige Rechteprüfung und API-Tests; objektbezogene Rechte offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-R04 | Teilweise – Login, MFA, Logout, Rollenereignisse | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-SSO01 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO04 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO05 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO06 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO07 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO08 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO09 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO10 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO11 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO12 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO13 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO14 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO15 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO16 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO17 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO18 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SSO19 | Teilausbau: SPNEGO/Kerberos, Docker-Secret; KDC-Test/Abnahme prüfen | 0.2 |
-| TA-SSO20 | Teilausbau: AES-Keytab und MIT-AES-Profil, NTLM-Ablehnung | 0.2 |
-| TA-SSO21 | Teilausbau: AD-Zugangsgruppe, Kontoanlage ohne Rechte, Sitzungsnachprüfung | 0.2 |
-| TA-SSO22 | Teilausbau: DB-Hash-Replay-Sperre plus Kerberos-Bibliothek | 0.2 |
-| TA-SSO23 | Teilausbau: Keine Sys-Rechte; lokaler 2FA-Fallback | 0.2 |
-| TA-SSO24 | Teilausbau: Sys-Konfiguration und Keytab-Metadaten | 0.2 |
-| TA-SSO25 | Teilausbau: Optionaler Autologin, Abmelde-Unterdrückung und manueller Login | 0.2 |
-| TA-SSO26 | Teilausbau: Origin und eigener Header, Rate-Limits, getrennte Audit-Ereignisse | 0.2 |
-| TA-SSO27 | Teilausbau: Browser-GPO im Administrationshandbuch; echte Client-Abnahme offen | 0.2 |
-| TA-I01 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-I02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-M01 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-M02 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-M03 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-M04 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-M05 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-M06 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-M07 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-M08 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-M09 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-M10 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-SI01 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-SI02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-C01 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-C02 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-C03 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-H01 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-H02 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-H03 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-H04 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-H05 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-H06 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-H07 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-H08 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-H09 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-W01 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-W02 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-W03 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-W04 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-W05 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-W06 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-W07 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-BN01 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-BN02 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-BN03 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-BN04 | Offen; siehe verbindliche Vorgabe | 0.3 |
-| TA-X01 | Teilweise – nginx Header; Laufzeittest/ZAP offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-X02 | Offen; siehe verbindliche Vorgabe | 0.4–0.5 |
-| TA-X03 | Offen; siehe verbindliche Vorgabe | 0.4–0.5 |
-| TA-X04 | Teilweise – Audit-Ereignisse; Unveränderlichkeit und Aufbewahrung offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-X05 | Offen – Zugriffslogs deaktiviert, strukturierte technische Logs/Anfragekennung fehlen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-X06 | Offen; siehe verbindliche Vorgabe | 0.4–0.5 |
-| TA-X07 | Offen; siehe verbindliche Vorgabe | 0.4–0.5 |
-| TA-T01 | Teilweise – CI-Entwurf; Lint/Typentests Backend, CI-Ergebnisse offen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-T02 | Offen – umfangreiche Grundausstattungstests folgen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-T03 | Teilweise – Testreport dokumentiert Grenzen | 0.1–0.5 / TESTREPORT, ARCHITEKTUR |
-| TA-Z01 | Teilweise – Icon, Disclosure, Tokens und Passwortlogik aus recruiting übernommen, weitere Vorlage offen | 0.2 / TESTREPORT, ARCHITEKTUR |
-| TA-OE-01 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-OE-02 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-OE-03 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-OE-04 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-OE-05 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-OE-06 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-OE-07 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-OE-08 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-OE-09 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-OE-10 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-OE-11 | Offen; siehe verbindliche Vorgabe | 0.2 |
-| TA-OE-12 | Offen; siehe verbindliche Vorgabe | 0.2 |
+- **Umgesetzt:** vorhanden und durch die genannten automatischen Tests oder den Stack-Durchlauf belegt. Die Abnahme durch den Auftraggeber steht aus.
+- **Teilweise / Offen:** der fehlende Teil ist genannt.
+- **Entfällt:** nicht anwendbar oder KANN ohne Bedarf im Pflichtenheft.
+
+Backend-Tests (`test_…`) liegen in `backend/tests`, Browser-Tests (`*.spec.ts`) in `frontend/e2e`, übrige in `frontend/src`. Browser-Tests arbeiten mit simulierten API-Antworten.
+
+Umgesetzt: 114, Teilweise: 17, Offen: 13, Entfällt: 13, Entscheidung: 12.
 
 ## Fachanforderungen
 
-| ID | Stand | Nachweis |
+| ID | Stand | Nachweis und offene Punkte |
 |---|---|---|
-| LP-01 | Teilweise: isolierte Registrierung; MIME-Integration offen | pmg/, Test PMG offen |
-| LP-02 | Teilweise: Portal, Status/Abbruch | Vitest, Playwright (simulierte API), axe |
-| LP-03 | Teilweise: Anträge und CLI; Benutzer/Rechte offen | test_flow |
-| LP-04 | Teilweise: exakte Domainregeln, HTTPS, Deny vor Allow | test_policy_deny_overrides, test_flow, test_tampering_expiry_and_exact_domain |
-| LP-05 | Teilweise: keine Live-Fetches/Cloud; Datenquellen offen | Architektur |
-| LP-06 | Teilweise: Signatur, TTL, URL-Verschlüsselung | test_url_and_signature, test_flow, test_tampering_expiry_and_exact_domain |
-| LP-07 | Offen | Phase 0.2/0.3 |
-| LP-08 | Teilweise: geliefertes Original-Logo, Sys-Upload offen | assets/branding/logo.webp, Phase 0.2 |
-| LP-09 | Offen | Phase 0.3 |
-| LP-10 | Teilweise: Compose-Entwurf und PMG-Testadapter | Testreport |
-| LP-11 | Offen | Phase 0.2 |
-| LP-12 | Teilweise: minimaler Datensatz/Audit-Events | test_flow, Architektur; Löschkonzept offen |
+| LP-01 | Teilweise | Registrierung einzelner Links (`pmg/`, `test_flow`). **Umschreiben von E-Mails im PMG fehlt** (Phase 0.4) |
+| LP-02 | Umgesetzt | `portal.spec.ts`, `test_no_open_redirect_or_sensitive_error` |
+| LP-03 | Umgesetzt | `test_request_decide_notify`, `test_expired_allow_locks_again_and_expired_deny_no_longer_counts` |
+| LP-04 | Umgesetzt | `test_precedence`, `test_plain_http_and_blocked_domain_cannot_be_approved`, `test_rules` |
+| LP-05 | Umgesetzt | Keine Abrufe; lokale Sperrlisten per Import; `test_rules`. Automatische Aktualisierung offen (LP-OE06) |
+| LP-06 | Umgesetzt | `test_url_and_signature`, `test_tampering_expiry_and_exact_domain`, `test_request_log_has_no_personal_data` |
+| LP-07 | Umgesetzt | `pages.spec.ts`, `work.spec.ts` |
+| LP-08 | Umgesetzt | `test_logo_validation_fail_closed`, Stack-Durchlauf |
+| LP-09 | Umgesetzt | `test_request_decide_notify`, `test_queue_delivery_and_preferences`; Mailpit (Simulation) |
+| LP-10 | Teilweise | Skripte im Stack getestet; PMG-Integration fehlt |
+| LP-11 | Teilweise | Trennung umgesetzt; zentrale SSO und Abnahme im echten AD offen |
+| LP-12 | Teilweise | `test_purge_removes_request_with_link`, `test_cleanup_honours_retention`; Fristen nicht freigegeben, Konten noch nicht löschbar |
 
+## Technische Anforderungen
 
-## Phase 2 – ergänzender Nachweis, keine vollständige TA-Abnahme
-
-Die weiterhin als offen markierten Einzelanforderungen wurden noch nicht abschließend gegen die zentrale Vorgabe geprüft. Lokale Anmeldung, TOTP und Wiederherstellungscodes, feste Rollen, Sys-Benutzer/Organisation/Audit, Logo, Teile der Shell und Info/Handbuch sind jetzt im Teilausbau implementiert (siehe TESTREPORT). AD/Kerberos/OIDC, SMTP, dynamische Rechte, vollständige Sys-Seiten und alle produktiven Integrations-/Abnahmetests bleiben offen. Keine vollständige TA-Konformitätsbehauptung.
-
-LDAP-Nachtrag: siehe TESTREPORT und INSTALLATION. AD-Client aus der Vorlage übernommen. OIDC, vollständige Sys- und Fachrechte sowie produktive AD-Abnahme bleiben offen.
-
-Windows-Nachtrag: TA-SSO19–27 im Teilausbau; keine Abnahme im produktiven AD oder Terminalserver.
+| TA-ID | Stand | Nachweis und offene Punkte |
+|---|---|---|
+| TA-G01 | Umgesetzt | `compose.yaml`; `scripts/test-stack.sh` |
+| TA-G02 | Umgesetzt | Alle Dateien aus dem eigenen Image, CSP `default-src 'self'`; Durchlauf im echten Stack ohne CSP-Meldung |
+| TA-G03 | Umgesetzt | Eigenes Repository; Verweise sind reine Links |
+| TA-G04 | Teilweise | Eigener Projektname, Netze, Volumes, Port wählbar; Parallelbetrieb mit einer zweiten VAMIREO-Anwendung nicht getestet |
+| TA-G05 | Umgesetzt | Oberfläche, Fehlermeldungen und Dokumentation deutsch, Code englisch |
+| TA-G06 | Umgesetzt | UTC in der Datenbank, Anzeige und Tageszählung in Europe/Berlin; `format.ts`, `service.count` |
+| TA-G07 | Umgesetzt | `test_request_log_has_no_personal_data`, `test_sys_log_contains_no_link_data`, `test_statistics_without_personal_data` |
+| TA-G08 | Teilweise | axe auf allen 22 Seiten hell, dunkel und 360 px (`pages.spec.ts`); Prüfung mit Screenreader steht aus |
+| TA-G09 | Umgesetzt | Keine sichtbaren Punkte ohne Funktion; `nav.test.ts` |
+| TA-G10 | Umgesetzt | Geheimnisse nur in `.env` und `secrets/`; API gibt nur „gesetzt“ zurück; `test_configuration_and_test_mail` |
+| TA-G11 | Teilweise | GPL-3.0-or-later, Hinweis in Software-Info; Lizenzprüfung aller Pakete steht aus |
+| TA-B01 | Umgesetzt | Nur `proxy` veröffentlicht einen Port; `compose.yaml` |
+| TA-B02 | Umgesetzt | Bilder liegen in der Datenbank, Abruf nur über die API; keine Dateiablage |
+| TA-B03 | Umgesetzt | `.env.example`, `scripts/install.sh` erzeugt Schlüssel |
+| TA-B04 | Umgesetzt | Healthcheck für alle sieben Dienste, Startreihenfolge; Stack-Test |
+| TA-B05 | Umgesetzt | `scripts/install.sh`, `update.sh`, `backup.sh`, `restore.sh`, `uninstall.sh`; alle im Stack ausgeführt |
+| TA-B06 | Umgesetzt | AES-256 mit gpg; Wiederherstellung auf leerem System mit gleicher Prüfsumme in 29 Sekunden (kleiner Testbestand) |
+| TA-B07 | Teilweise | Python- und npm-Pakete fest, Systempakete werden beim Bau aktualisiert, Trivy in der CI; Basis-Images nicht per Digest festgelegt |
+| TA-B08 | Umgesetzt | Fernet, Schlüssel nur in `.env`; `test_configuration_and_test_mail`, `test_ad_config_and_first_login` |
+| TA-V01 | Umgesetzt | `VERSION`; Test `info.test.ts` prüft den Gleichstand |
+| TA-V02 | Umgesetzt | `CHANGELOG.md`; `info.test.ts` |
+| TA-V03 | Teilweise | Arbeitszweig; Pull Request und Tag erst nach Freigabe |
+| TA-V04 | Teilweise | CI-Ergebnis je Commit auf GitHub; siehe TESTREPORT |
+| TA-V05 | Offen | Keine Produktionsfreigabe |
+| TA-K01 | Umgesetzt | `Topbar.tsx`; `pages.spec.ts`, `shell.spec.ts` |
+| TA-K02 | Umgesetzt | `Topbar.tsx`; `shell.spec.ts` |
+| TA-K03 | Umgesetzt | `shell.spec.ts` (Glocke), `test_notifications_are_private`; Abruf alle 60 Sekunden und bei Seitenwechsel |
+| TA-K04 | Umgesetzt | `AccountPage.tsx`; `test_own_second_factor_renewal`, `test_avatar`, `sys.spec.ts` |
+| TA-K05 | Umgesetzt | `shell.spec.ts` (Profilmenü) |
+| TA-K06 | Umgesetzt | Kopfzeile `#20252b` |
+| TA-N01 | Umgesetzt | `shell.spec.ts`; Reiter erscheinen nach Rechten. Da ein Konto nur einem Bereich angehört, sieht es neben seinem Bereich höchstens „Info“ |
+| TA-N02 | Umgesetzt | `shell.spec.ts` (Gruppen und Einklappen) |
+| TA-N03 | Umgesetzt | `nav.test.ts`, `shell.spec.ts` (nur Sys) |
+| TA-N04 | Umgesetzt | `shell.spec.ts` (Schublade) |
+| TA-N05 | Umgesetzt | `aria-current`, Tastatur; `shell.spec.ts` |
+| TA-N06 | Umgesetzt | `shell/nav.ts`; `nav.test.ts` |
+| TA-F01 | Teilweise | Violett `#51416f`; Bestätigung offen (LP-OE02) |
+| TA-F02 | Umgesetzt | `tokens.test.ts` prüft alle Farbpaare hell und dunkel |
+| TA-F03 | Umgesetzt | `tokens.css`; `tokens.test.ts` findet feste Farbwerte |
+| TA-F04 | Umgesetzt | ARCHITEKTUR, Abschnitt 7 |
+| TA-Q01 | Umgesetzt | `shell.spec.ts` |
+| TA-Q02 | Umgesetzt | Sys → Einstellungen; `test_settings_apply_and_are_logged` |
+| TA-Q03 | Umgesetzt | `settings_store.AppLink`; `test_settings_apply_and_are_logged` |
+| TA-Q04 | Umgesetzt | `shell.spec.ts` |
+| TA-D01 | Umgesetzt | `theme-init.js`; `shell.spec.ts` (Farbschema vor dem Zeichnen) |
+| TA-D02 | Umgesetzt | `pages.spec.ts` (360 px ohne Überlauf, 44 px) |
+| TA-D03 | Umgesetzt | Systemschriften |
+| TA-S01 | Umgesetzt | `test_info_for_everyone`, `shell.spec.ts` |
+| TA-S02 | Umgesetzt | `test_every_endpoint_declares_exactly_one_right`, `test_fine_grained_rights` |
+| TA-S03 | Umgesetzt | `test_settings_apply_and_are_logged`, `test_custom_role_lifecycle` |
+| TA-O01 | Umgesetzt | Kopfzeile, Portal, E-Mails; PDF-Dokumente erzeugt die Anwendung nicht |
+| TA-O02 | Umgesetzt | `test_logo_validation_fail_closed`; mit echtem ClamAV im Stack |
+| TA-O03 | Umgesetzt | Kopfzeile, Anmeldung, Portal; E-Mails sind reiner Text ohne Logo |
+| TA-O04 | Umgesetzt | `test_logo_validation_fail_closed` |
+| TA-O05 | Umgesetzt | Anmeldeseite, Software-Info, Handbuch, App-Symbol |
+| TA-O06 | Entfällt | KANN; vom Pflichtenheft nicht verlangt |
+| TA-A01 | Umgesetzt | `test_forced_change_totp_and_separation`, `test_ad_config_and_first_login` |
+| TA-A02 | Umgesetzt | Ein Formular; `test_ad_config_and_first_login` |
+| TA-A03 | Umgesetzt | `test_reviewer_and_new_user`, `test_ad_config_and_first_login` |
+| TA-A04 | Umgesetzt | `test_no_escalation_by_limited_admin`, `test_guards_reject_anonymous_and_wrong_role` |
+| TA-A05 | Umgesetzt | `test_ad_import_copy_and_explicit_conversion` |
+| TA-L01 | Teilweise | Gegen Samba-Test-AD (Simulation) bestanden; Abnahme im echten AD offen |
+| TA-L02 | Umgesetzt | `test_tls_before_bind` (falscher Host, fremde CA, abgelaufen), `test_samba_ad_end_to_end` |
+| TA-L03 | Umgesetzt | Nur Leseoperationen; Rechte des Dienstkontos legt die AD-Administration fest |
+| TA-L04 | Umgesetzt | `test_samba_ad_end_to_end` (verschachtelt, nicht in Gruppe) |
+| TA-L05 | Umgesetzt | `test_ad_config_and_first_login` |
+| TA-L06 | Umgesetzt | `test_ad_import_copy_and_explicit_conversion` |
+| TA-L07 | Umgesetzt | `test_ad_unavailable_on_revalidation`, `test_background_polling_does_not_extend_session` |
+| TA-L08 | Umgesetzt | `test_ad_unavailable_on_revalidation` |
+| TA-L09 | Umgesetzt | `sys.spec.ts` (Verzeichnisdienst testen), `test_samba_ad_end_to_end` |
+| TA-P01 | Umgesetzt | `test_directory_account_never_gets_sys_rights` |
+| TA-P01a | Umgesetzt | Ein Konto gehört genau einem Bereich an |
+| TA-P02 | Umgesetzt | `test_forced_change_totp_and_separation` |
+| TA-P03 | Umgesetzt | `test_forced_change_totp_and_separation`; keine Einstellung zum Abschalten |
+| TA-P04 | Umgesetzt | `scripts/install.sh`; im Stack ausgeführt |
+| TA-P05 | Umgesetzt | `test_password_and_mfa_reset`, `test_command_line`; ADMINISTRATION 6.4 |
+| TA-P06 | Umgesetzt | `test_forced_change_totp_and_separation` |
+| TA-P07 | Entfällt | KANN; strenger umgesetzt: Zwei-Faktor ist für alle lokalen Konten Pflicht |
+| TA-R01 | Umgesetzt | `test_every_change_needs_origin_and_csrf`, `test_session_expiry_and_throttle`, `test_settings_apply_and_are_logged` |
+| TA-R02 | Umgesetzt | `test_session_expiry_and_throttle`, `test_real_ip_only_when_configured` |
+| TA-R03 | Umgesetzt | `test_every_endpoint_declares_exactly_one_right`, `test_catalogue_is_enforced_somewhere` |
+| TA-R04 | Umgesetzt | `test_audit_is_append_only_except_retention`, `test_custom_role_lifecycle` |
+| TA-SSO01 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
+| TA-SSO02 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
+| TA-SSO03 | Offen | Lokale Anmeldung ist unabhängig vorhanden; Anbindung an den Anmeldedienst fehlt |
+| TA-SSO04 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
+| TA-SSO05 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
+| TA-SSO06 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
+| TA-SSO07 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
+| TA-SSO08 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
+| TA-SSO09 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
+| TA-SSO10 | Offen | Zentraler Anmeldedienst existiert noch nicht (TA-OE-11) |
+| TA-SSO11 | Umgesetzt | Direkte LDAP-Anmeldung arbeitet ohne Anmeldedienst |
+| TA-SSO12 | Entfällt | Betrifft den zentralen Anmeldedienst, nicht diese Anwendung |
+| TA-SSO13 | Entfällt | Betrifft den zentralen Anmeldedienst, nicht diese Anwendung |
+| TA-SSO14 | Entfällt | Betrifft den zentralen Anmeldedienst, nicht diese Anwendung |
+| TA-SSO15 | Entfällt | Betrifft den zentralen Anmeldedienst, nicht diese Anwendung |
+| TA-SSO16 | Entfällt | Betrifft den zentralen Anmeldedienst, nicht diese Anwendung |
+| TA-SSO17 | Entfällt | Betrifft den zentralen Anmeldedienst, nicht diese Anwendung |
+| TA-SSO18 | Entfällt | Betrifft den zentralen Anmeldedienst, nicht diese Anwendung |
+| TA-SSO19 | Teilweise | `test_samba_kerberos_end_to_end` gegen Test-AD (Simulation); Terminalserver offen |
+| TA-SSO20 | Umgesetzt | `test_keytab_parser`, `test_windows_config_replay_access_and_revocation` |
+| TA-SSO21 | Umgesetzt | `test_samba_kerberos_end_to_end` |
+| TA-SSO22 | Umgesetzt | `test_windows_config_replay_access_and_revocation` |
+| TA-SSO23 | Umgesetzt | `test_directory_account_never_gets_sys_rights` |
+| TA-SSO24 | Umgesetzt | Sys → Windows-Anmeldung, eigener Menüpunkt; `test_windows_config_replay_access_and_revocation` |
+| TA-SSO25 | Umgesetzt | `sys.spec.ts` (Windows-Anmeldung) |
+| TA-SSO26 | Umgesetzt | `test_windows_config_replay_access_and_revocation` |
+| TA-SSO27 | Teilweise | ADMINISTRATION 4.2; Verteilung in der Zielumgebung offen |
+| TA-I01 | Umgesetzt | `test_avatar` |
+| TA-I02 | Umgesetzt | `test_avatar` |
+| TA-M01 | Umgesetzt | `test_configuration_and_test_mail`; STARTTLS mit eigener CA gegen Mailpit (Simulation) |
+| TA-M02 | Umgesetzt | `test_configuration_and_test_mail` |
+| TA-M03 | Umgesetzt | `test_retry_then_failed_with_hint_to_admin`, `test_interrupted_delivery_is_resumed` |
+| TA-M04 | Umgesetzt | `mail/outbox.queue_mail` |
+| TA-M05 | Umgesetzt | `test_templates`, `test_placeholder_values_are_neutralised` |
+| TA-M06 | Umgesetzt | `test_queue_delivery_and_preferences` |
+| TA-M07 | Umgesetzt | `test_update_notice_once_per_version` |
+| TA-M08 | Teilweise | Je Art abschaltbar, `test_queue_delivery_and_preferences`; Basisadresse steht in `.env` statt in Sys (Abweichung A-02) |
+| TA-M09 | Umgesetzt | Mailpit im Stack-Durchlauf, im Testreport gekennzeichnet |
+| TA-M10 | Entfällt | KANN; vom Pflichtenheft nicht verlangt |
+| TA-SI01 | Umgesetzt | `test_info_for_everyone`, `pages.spec.ts` |
+| TA-SI02 | Umgesetzt | `shell.spec.ts` (abweichende Serverversion) |
+| TA-C01 | Umgesetzt | `info.test.ts`, `pages.spec.ts` |
+| TA-C02 | Umgesetzt | `docs.ts`, `test_update_notice_once_per_version` |
+| TA-C03 | Umgesetzt | `test_update_notice_once_per_version` |
+| TA-H01 | Umgesetzt | `docs/BENUTZERHANDBUCH.md`, `docs/ADMINISTRATION.md` |
+| TA-H02 | Umgesetzt | Beim Bauen eingebettet, Version und Stand im Kopf; `info.test.ts` |
+| TA-H03 | Umgesetzt | CI-Job `handbook` gibt im Pull Request einen Hinweis |
+| TA-H04 | Umgesetzt | `shell.spec.ts` (Handbuchsuche), `info.test.ts` |
+| TA-H05 | Umgesetzt | `info.test.ts` |
+| TA-H06 | Umgesetzt | `shell.spec.ts` (Druck); PDF aus Chromium angesehen. Seitenzahlen hängen vom Browser ab |
+| TA-H07 | Umgesetzt | `help.ts`; `help.test.ts`, `shell.spec.ts` |
+| TA-H08 | Offen | SOLL; Handbuch enthält keine Bildschirmfotos (ARCHITEKTUR, Abschnitt 8) |
+| TA-H09 | Umgesetzt | `shell.spec.ts` (Administrationshandbuch nur mit Sys-Rechten) |
+| TA-W01 | Umgesetzt | `shell.spec.ts` (Manifest) |
+| TA-W02 | Umgesetzt | `shell.spec.ts` (Service Worker) |
+| TA-W03 | Umgesetzt | `sw.js`, Hinweis in der Oberfläche; `shell.spec.ts` (abweichende Serverversion) |
+| TA-W04 | Offen | Anleitung vorhanden; Test auf echten Geräten steht aus |
+| TA-W05 | Teilweise | Gleiche Adresse und gleiches Cookie; Test auf echten Geräten steht aus |
+| TA-W06 | Entfällt | KANN; vom Pflichtenheft nicht verlangt |
+| TA-W07 | Entfällt | KANN; vom Pflichtenheft nicht verlangt |
+| TA-BN01 | Umgesetzt | `test_request_decide_notify` |
+| TA-BN02 | Umgesetzt | Text enthält nur die Domain; `test_notifications_are_private` |
+| TA-BN03 | Umgesetzt | `test_cleanup_honours_retention` |
+| TA-BN04 | Umgesetzt | Kein Web Push |
+| TA-X01 | Teilweise | `deploy/nginx.conf.template`, im Stack geprüft; HSTS wirkt erst mit HTTPS-Proxy, ZAP offen |
+| TA-X02 | Teilweise | `test_logo_validation_fail_closed`, echter ClamAV; bei Befund Abweisung statt Quarantäne (Abweichung A-03) |
+| TA-X03 | Entfällt | Es gibt keine HTML-Editoren; Eingaben sind reiner Text |
+| TA-X04 | Umgesetzt | Datenbank-Trigger; `test_audit_is_append_only_except_retention` |
+| TA-X05 | Umgesetzt | `test_request_log_has_no_personal_data`, `test_exception_text_is_not_logged` |
+| TA-X06 | Teilweise | `docs/DATENSCHUTZ.md` als Entwurf; Freigabe durch den Verantwortlichen offen |
+| TA-X07 | Teilweise | Rechte je Endpunkt geprüft; ZAP nicht ausgeführt |
+| TA-T01 | Umgesetzt | `.github/workflows/ci.yml` |
+| TA-T02 | Umgesetzt | Alle genannten Pflichttests vorhanden, siehe TESTREPORT |
+| TA-T03 | Umgesetzt | TESTREPORT |
+| TA-Z01 | Teilweise | Anmeldung, AD-Client, Kerberos, Symbole und Gestaltung aus recruiting übernommen; Rückfluss in die Vorlage offen |
+| TA-OE-01 | Entscheidung | Eingehalten, siehe TA-P01 |
+| TA-OE-02 | Entscheidung | Eingehalten, siehe TA-P03 |
+| TA-OE-03 | Entscheidung | Eingehalten, siehe TA-K01 und TA-O05 |
+| TA-OE-04 | Entscheidung | Anbindung offen, siehe TA-SSO01 |
+| TA-OE-05 | Entscheidung | Eingehalten, siehe TA-G03 |
+| TA-OE-06 | Entscheidung | Vorschlag übernommen, siehe TA-H06 |
+| TA-OE-07 | Entscheidung | Vorschlag übernommen, Farbe ist fest |
+| TA-OE-08 | Entscheidung | Eingehalten, siehe TA-G11 |
+| TA-OE-09 | Entscheidung | Eingehalten, siehe ARCHITEKTUR |
+| TA-OE-10 | Entscheidung | Eingehalten, siehe TA-BN04 |
+| TA-OE-11 | Entscheidung | Offen beim Auftraggeber |
+| TA-OE-12 | Entscheidung | Umgesetzt, Abnahme offen, siehe TA-SSO19 |

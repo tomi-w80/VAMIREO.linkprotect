@@ -1,33 +1,39 @@
 # VAMIREO.linkprotect
 
-**Entwicklungsstand 0.2.0 – Phase 2 (Teilausbau), nicht produktionsbereit.**
+**Entwicklungsstand 0.3.0, nicht produktionsbereit.**
 
-Selbst gehosteter Linkschutz für externe E-Mails. Er unterbricht einen Linkaufruf auf einem eigenen Portal, zeigt die entschärfte Ziel-Domain und ermöglicht die Anforderung einer IT-Prüfung. Das Portal ruft unbekannte Ziele nicht selbst auf und gibt sie standardmäßig nicht frei. Keine externen Prüfdienste.
+Selbst gehosteter Schutz für Links in E-Mails von außen. Ein Klick führt zuerst auf ein eigenes Portal. Es zeigt die entschärfte Ziel-Domain und öffnet das Ziel nur, wenn die IT es freigegeben hat. Unbekannte Links bleiben gesperrt. Es gibt keine externen Prüfdienste, und die Anwendung ruft Zielseiten nie selbst auf.
 
-## Stand dieser Version
+## Was funktioniert
 
-- FastAPI, PostgreSQL 17 / SQLAlchemy / Alembic, React 19 / TypeScript / Vite / TanStack Query.
-- Registrierungs-API mit Gateway-Schlüssel; verschlüsselte Ziel-URLs, signierte und ablaufende Referenzen.
-- Warnportal mit dem bereitgestellten VAMIREO-Produktlogo, Freigabeanfrage, Sperre und expliziter Weiterleitung nach Freigabe.
-- Pilotverwaltung per privilegierter Container-CLI: Anträge, Einzelfreigabe, exakte Domainregeln, Löschung abgelaufener Links.
-- Sys-Weboberfläche unter `/app`: lokale Konten mit verpflichtendem Passwortwechsel und TOTP, Benutzerverwaltung, feste getrennte Rollen, Audit, Organisation und austauschbares Logo.
-- Logo-Upload mit ClamAV-Pflichtprüfung und serverseitiger Bildvalidierung; Produktlogo als Rückfall.
-- Fachliche Einzelfreigabe in separater Reviewer-Oberfläche.
-- AD-Anmeldung per LDAPS/STARTTLS, einmalige Zuordnung über objectGUID, genau eine Zugangsgruppe, serverseitige Sitzungsnachprüfung und Sys-Konfiguration mit Verbindungstest (noch keine Abnahme im echten AD).
-- Optionale Windows-Anmeldung per SPNEGO/Kerberos, AES-Keytab als Docker-Secret, Ticket-Replay-Schutz, lokaler 2FA-Fallback. Terminalserver-Abnahme steht aus.
-- Docker-Compose-Entwurf, Tests, CI und GHCR-Publikation bei freigegebenen Versionstags.
-- Perl-Adapter zum isolierten Testen mit PMG 9.1. Die laufende Defang-Konfiguration wird **nicht** verändert.
+- **Portal:** Status, Prüfung anfordern, bewusstes Öffnen nach Freigabe
+- **Linkprüfung:** Übersicht, Links, befristete Freigaben, Domain-Regeln mit Import von Sperrlisten, Statistik, Protokoll
+- **Mitarbeitende:** eigene Anfragen, Benachrichtigung über die Entscheidung
+- **Administration:** Benutzer, eigene Rollen, Organisation mit Logo, Active Directory, Windows-Anmeldung, E-Mail-Versand, Einstellungen, Audit-Protokoll
+- **Betrieb:** Skripte für Installation, Update, verschlüsseltes Backup, Wiederherstellung und Deinstallation
 
-**Noch offen:** vollständige Sys-Pflichtfunktionen einschließlich frei definierbarer Rollen, OIDC, SMTP, E-Mail-Worker, vollständiges Audit und automatisierte Löschung, Backup/Restore sowie produktive PMG-MIME-Integration und Abnahme (einschließlich AD). Bis dahin nur isolierte Tests mit fiktiven Links. Keine Nutzung durch Mitarbeitende.
+## Was noch fehlt
+
+- **Das Proxmox Mail Gateway schreibt E-Mails noch nicht um.** `pmg/` enthält nur einen Testadapter für einzelne Links. Die bestehende Defang-Regel bleibt unverändert in Betrieb.
+- Gemeinsame Anmeldung über den zentralen VAMIREO-Anmeldedienst
+- Abnahme im echten Active Directory, auf Terminalservern und mobilen Geräten, Sicherheitsscan mit OWASP ZAP
+
+Der genaue Stand steht in [Anforderungsmatrix](docs/ANFORDERUNGSMATRIX.md) und [Testreport](docs/TESTREPORT.md).
+
+## Schnellstart
+
+Voraussetzungen und HTTPS-Proxy beschreibt die [Installationsanleitung](docs/INSTALLATION.md).
+
+```sh
+sh scripts/install.sh https://linkprotect.example.org
+```
 
 ## Dokumentation
 
-- [Installation für Pilottest](docs/INSTALLATION.md)
-- [Pflichtenheft](docs/PFLICHTENHEFT_VAMIREO_linkprotect.md)
-- [Architektur](docs/ARCHITEKTUR.md)
-- [Entwicklungsplan](docs/ENTWICKLUNGSPLAN.md)
-- [Anforderungsmatrix](docs/ANFORDERUNGSMATRIX.md)
-- [Testreport](docs/TESTREPORT.md)
-- [VAMIREO.sys – verbindliche Anforderungen (einzige gültige Fassung)](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md)
+- Bedienung: [Benutzerhandbuch](docs/BENUTZERHANDBUCH.md), [Administrationshandbuch](docs/ADMINISTRATION.md), [Installation](docs/INSTALLATION.md)
+- Fachlich: [Pflichtenheft](docs/PFLICHTENHEFT_VAMIREO_linkprotect.md), [Rollen und Rechte](docs/ROLLEN_RECHTE.md), [Datenschutz](docs/DATENSCHUTZ.md)
+- Technisch: [Architektur](docs/ARCHITEKTUR.md), [Datenmodell](docs/DATENMODELL.md), [Testplan](docs/TESTPLAN.md)
+- Planung: [Entwicklungsplan](docs/ENTWICKLUNGSPLAN.md), [Offene Entscheidungen](docs/OFFENE_ENTSCHEIDUNGEN.md), [Changelog](CHANGELOG.md)
+- Verbindliche technische Vorgaben: [VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md)
 
-GPL-3.0-or-later. Siehe LICENSE. Kein produktionsreifes Release.
+Lizenz: GPL-3.0-or-later, siehe [LICENSE](LICENSE).

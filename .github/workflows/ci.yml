@@ -98,6 +98,20 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e -- --trace off
+  handbook:
+    # Hinweis, kein Fehler (TA-H03): Oberfläche geändert, Handbuch nicht.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          changed="$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")"
+          if echo "$changed" | grep -Eq '^frontend/src/(app|portal)/.*\.tsx$|^frontend/src/app/shell/nav\.ts$' &&
+             ! echo "$changed" | grep -Eq '^docs/(BENUTZERHANDBUCH|ADMINISTRATION)\.md$'; then
+            echo "::warning::Seiten oder Menüpunkte wurden geändert, das Handbuch aber nicht."
+          fi
   images:
     runs-on: ubuntu-24.04
     strategy:

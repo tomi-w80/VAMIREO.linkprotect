@@ -123,6 +123,7 @@ def test_fine_grained_rights(world):
     viewer = world.user("view.test", permissions=["link.read"])
     assert viewer.get("/api/work/links")["total"] == 1
     assert viewer.get("/api/work/overview")["status"]["review"] == 1
+    assert viewer.get("/api/work/overview")["approval_days"] == {"default": 7, "max": 30}
     viewer.post(f"/api/work/links/{ident}/inspect", expected=403)
     viewer.post(f"/api/work/links/{ident}/decision", {"decision": "deny"}, 403)
     viewer.get("/api/work/rules", 403)

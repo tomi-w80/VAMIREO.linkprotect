@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.3.0] – 2026-12-28
+
+### Hinzugefügt
+- Neuer Fachbereich für die Linkprüfung: Übersicht, Links, Freigaben, Regeln, Statistik und Protokoll.
+- Freigaben gelten für genau eine Adresse, sind immer befristet und lassen sich widerrufen. Domain-Regeln können befristet sein; Sperrlisten mit bis zu 5.000 Domains lassen sich importieren.
+- „Meine Anfragen“: Wer angemeldet eine Prüfung anfordert, sieht den Stand und wird über die Entscheidung benachrichtigt.
+- Benachrichtigungen über die Glocke und auf Wunsch per E-Mail.
+- Benutzereinstellungen mit Profilbild, Farbschema, E-Mail-Benachrichtigungen und Erneuerung der Zwei-Faktor-Anmeldung.
+- Administration: eigene Rollen, E-Mail-Versand mit Vorlagen und Versandprotokoll, Einstellungen mit Löschfristen, Verweise auf andere VAMIREO-Anwendungen, unveränderliches Audit-Protokoll mit alten und neuen Werten.
+- Handbuch mit Volltextsuche, Inhaltsverzeichnis, Druck einzelner Kapitel und „?“ neben jeder Seitenüberschrift.
+- Die Anwendung lässt sich auf PC und Smartphone als App installieren.
+- Skripte für Installation, Update, verschlüsseltes Backup, Wiederherstellung und Deinstallation.
+
+### Geändert
+- Neue Oberfläche unter `/app` mit eigenen Adressen je Seite; das Warnportal ist davon getrennt.
+- Jedes Konto hat genau eine Rolle, entweder für den Sys-Bereich oder für den Fachbereich.
+- Die Dauer geschützter Links steht jetzt in Sys → Einstellungen.
+
+### Behoben
+- Das Logo wird ohne leeren Rand angezeigt und ist in der Kopfzeile lesbar.
+
+### Sicherheit
+- Jeder Endpunkt verlangt genau ein Recht; ein Test schlägt fehl, wenn eines fehlt.
+- Anmeldeversuche werden je tatsächlicher Client-Adresse begrenzt, auch hinter einem vorgelagerten Proxy.
+
+### Technik
+- Neue Dienste `redis`, `worker` und `scheduler`; das Backend hat ein Netz für ausgehende Verbindungen zu AD und Mailserver. `compose.ldap.yaml` entfällt.
+- Die Umgebungsvariable `LINK_TTL_HOURS` entfällt. Neu sind `COMPOSE_FILE` und `TRUSTED_PROXY`. `scripts/init-env.sh` ist in `scripts/install.sh` aufgegangen.
+- Datenbankmigration 0005. Bisherige Einzelfreigaben behalten ihren Stand.
+- CI mit Lint, Typprüfung, Migrationsabgleich und Stack-Test (Installation, Backup, Wiederherstellung).
+
+### Dokumentation
+- Handbücher, Installation, Architektur, Datenmodell, Rollen, Anforderungsmatrix und Testreport überarbeitet; Datenschutzdokumentation neu.
+- Offen bleiben die gemeinsame Anmeldung über den zentralen Anmeldedienst, das Umschreiben von E-Mails im Proxmox Mail Gateway und die Abnahme in der Zielumgebung.
+
 ## [0.2.0] – 2026-12-28 (Phase 2, Teilausbau)
 
 ### Hinzugefügt

@@ -1,18 +1,41 @@
-# Datenmodell – Phase 2
+# Datenmodell
 
-- `links`: opake zufällige Kennung, verschlüsselte Original-URL, Domain, Scheme, Zustand (new/requested/approved/denied), UTC-Erstellung, Ablauf, Anzahl Freigaben.
-- `domain_rules`: normalisierte Domain als PK, allow/deny; keine Subdomain-Wildcards, Blacklist und Einzelsperre vor Freigabe.
-- `audit`: Ereignis, Objektkennung bzw. Domain, UTC-Zeitpunkt. Kein Token oder Originalziel.
-- Migration 0001 über Alembic. Migration 0002 ergänzt:
-- `users`: lokales Konto, Anzeigename, Passwort-Hash, Quelle, feste Rolle, Aktivierung, Passwortwechselpflicht, verschlüsseltes TOTP-Geheimnis, Replay-Schutz und gehashte einmalige Recovery-Codes.
-- `user_sessions`: Hash einer opaken Sitzungs-ID, Zuordnung, Anmeldestufe, Idle-/absolute Frist.
-- `attempts`: keyed digests für Anmeldeversuchsbegrenzung.
-- `organization`: Singleton-Organisationsdaten und validiertes/re-enkodiertes Logo mit MIME-Typ.
-- `audit.actor`: Kontozuordnung, sofern verfügbar.
+Stand 0.3.0, Migration 0005. Alle Zeitpunkte in UTC. Quelle ist `backend/app/models.py`.
 
-Benachrichtigungen, frei konfigurierbare Rollen, vollständiges unveränderbares Audit und OIDC folgen.
+## Links
 
+| Tabelle | Inhalt | Beziehungen und Löschung |
+|---|---|---|
+| `links` | Kennung, Domain, Protokoll, verschlüsselte Adresse, Prüfsumme, Zustand, Ablauf, Öffnungen | bei Ablauf gelöscht |
+| `link_requests` | angemeldete Person, die eine Prüfung angefordert hat | `links`, `users`; wird mit beiden gelöscht |
+| `url_decisions` | Entscheidung je Prüfsumme der Adresse: Domain, Ergebnis, Notiz, Ablauf, Person | bei Ablauf gelöscht; Sperren ohne Ablauf bleiben |
+| `domain_rules` | Regel je exakter Domain, Notiz, Ablauf | bei Ablauf gelöscht |
+| `daily_stats` | Anzahl je Tag und Kennzahl | ohne Personen- oder Linkbezug |
 
-Migration 0003 ergänzt `users.directory_id` (eindeutige objectGUID, bei lokalen Konten NULL), die AD-Konfigurationsrevision und den letzten Revalidierungszeitpunkt je AD-Sitzung sowie `ldap_config` als Singleton mit Aktivierung, TLS-Verbindungsart, Server-FQDN, DNs, CA-Pem, verschlüsseltem Bind-Passwort und Revision. AD-Konten haben keinen Passwort-Hash und keine lokale MFA. Konfigurationsrevisionen machen alte AD-Sitzungen ungültig.
+`links.state` kennt `new` und `requested`. `approved` und `denied` stammen aus Versionen vor 0.3.0 und werden weiter beachtet. Der angezeigte Status wird bei jeder Abfrage aus Entscheidung, Regel und Zustand berechnet.
 
-Migration 0004 ergänzt `kerberos_config` (Singleton mit Aktivierung, Realm, Automatik und Revision), `user_sessions.kerberos_revision` (NULL bei lokalen und LDAP-Passwortsitzungen) sowie `kerberos_replay` mit SHA-256-Hash jedes akzeptierten Tokens und UTC-Zeitpunkt. Replay-Einträge werden bei folgenden Anmeldungen nach 24 Stunden entfernt. Die Keytab und Kerberos-Tickets werden nicht gespeichert. Die Konfigurationsrevision und LDAP-Revision werden bei geschützten Zugriffen geprüft.
+## Konten
+
+| Tabelle | Inhalt |
+|---|---|
+| `users` | Name, E-Mail, Quelle (`local`, `ad`), `objectGUID`, genau eine Rolle, Passwort-Hash, verschlüsseltes TOTP-Geheimnis, Codes als Hash, Profilbild, E-Mail-Auswahl |
+| `roles` | Name, Bereich (`sys` oder `work`), Rechte, Änderungsnummer |
+| `user_sessions` | Hash der Kennung, Anmeldestufe, Fristen, AD- und Kerberos-Stand |
+| `auth_attempts` | Zähler je Prüfsumme aus Konto oder Adresse |
+| `kerberos_replay` | Hash verwendeter Tickets, 24 Stunden |
+
+## Konfiguration
+
+`organization`, `settings`, `ldap_config`, `kerberos_config`, `smtp_config` und `mail_templates`. Passwörter sind verschlüsselt, der Schlüssel steht nur in `.env`. Änderungsnummern (`revision`) verhindern stilles Überschreiben und beenden Sitzungen nach Änderungen an AD und Kerberos.
+
+## Vorgänge
+
+| Tabelle | Inhalt |
+|---|---|
+| `notifications` | Person, Art, Text, Ziel, gelesen am |
+| `mail_messages` | Vorlage, Empfänger, Inhalt, Status, Versuche, nächster Versuch, Reservierung |
+| `audit` | Ereignis, Objekt, Person, Bereich, Details. Trigger in PostgreSQL verhindern Ändern und Leeren; Löschen ist nur der Aufbewahrungsaufgabe möglich |
+
+## Migrationen
+
+0001 Links, Regeln, Audit · 0002 Konten, Sitzungen, Organisation · 0003 LDAP · 0004 Kerberos · 0005 Rollen, Einstellungen, E-Mail, Benachrichtigungen, Entscheidungen, Statistik, unveränderliches Audit.

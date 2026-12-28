@@ -1,5 +1,28 @@
 # Testplan
 
-Phase 1: URL-Parser (Schemata, IP, Userinfo, Sonderport, eingebettete Zeichen), Tokenmanipulation, Ablauf, Key-Prüfung, keine Klartext-URL im Status, Freigabe-/Sperrpriorität, exakte Domain, idempotenter Antrag, No-Store. API-Tests lokal mit SQLite und CI mit separatem PostgreSQL. Migration Upgrade/Downgrade in CI. React-Build, Vitest, Playwright mit simulierten API-Antworten, axe hell/dunkel/mobile. Perl-Syntax und Testadapter; produktiver PMG-Test offen. CI-Image-Build und Trivy vor Release.
+## Automatisch bei jedem Push (CI)
 
-Vor Produktion: vollständige TA-Abnahmeliste, echtes AD/Kerberos, OIDC, 2FA, Rechte- und CSRF-Tests, Upload/ClamAV, SMTP-Test, Sicherheitsprüfung einschließlich OWASP ZAP und DNS-/Redirect-Risiken, MIME-Fallback-Test auf PMG 9.1, Wiederherstellungszeit, PWA-Gerätetests. Keine ungetestete Funktion als bestanden markieren.
+| Bereich | Inhalt |
+|---|---|
+| Backend | Lint, Format, Typen, Migration vor und zurück, Abgleich von Modell und Migration, pytest mit PostgreSQL |
+| Test-AD | LDAPS, STARTTLS und Kerberos gegen eine fiktive Samba-Domäne (Simulation) |
+| Frontend | Lint, Typen, Vitest, Build |
+| Browser | Playwright mit simulierten API-Antworten; axe auf allen Seiten hell, dunkel und 360 px |
+| Images | Bau und Trivy-Scan, kritische Befunde brechen ab |
+| Stack | Skriptprüfung, Installation, Registrierung, Backup, Wiederherstellung mit echten Containern |
+
+## Von Hand vor jeder Übernahme
+
+- Durchlauf im echten Stack: Erstanmeldung, Logo, Benutzer, E-Mail, Link von der Registrierung bis zum Öffnen
+- Update von der vorherigen Version
+- Druck des Handbuchs
+
+## Vor der Abnahme
+
+- echtes AD, echte Windows-Anmeldung an Domänen-PC und Terminalserver
+- Umschreiben von E-Mails auf einem PMG-Testsystem, einschließlich aller Fehlerfälle: Der Link muss dann entschärft sein
+- Installation als App auf Android, iOS und Windows
+- OWASP ZAP gegen die laufende Anwendung, Bedienung mit Screenreader
+- Wiederherstellung mit realistischer Datenmenge
+
+Nicht ausgeführte Tests werden nie als bestanden geführt.

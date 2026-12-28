@@ -58,7 +58,7 @@
 }
 .mfa-setup img {
   image-rendering: pixelated;
-  background: #fff;
+  background: var(--header-text);
 }
 .mfa-setup p {
   margin: 8px 0;
@@ -149,7 +149,7 @@ button.icon-btn:hover:not(:disabled) {
 }
 .topbar :focus-visible,
 .sidebar :focus-visible {
-  outline-color: #fff;
+  outline-color: var(--header-text);
   outline-offset: -3px;
 }
 .topbar .popover :focus-visible {
@@ -167,7 +167,7 @@ button.menu-btn {
   padding: 0 5px;
   border-radius: 10px;
   background: var(--count);
-  color: #fff;
+  color: var(--header-text);
   font-size: 0.75rem;
   line-height: 20px;
   font-weight: 700;
@@ -179,7 +179,7 @@ button.menu-btn {
   border-radius: 50%;
   object-fit: cover;
   background: var(--header-line);
-  color: #fff;
+  color: var(--header-text);
   font-weight: 700;
 }
 .popover {
@@ -384,6 +384,28 @@ button.nav-collapse {
 .page-head > div:first-child {
   flex: 1 1 340px;
   max-width: 74ch;
+}
+.page-title h1 {
+  margin: 0;
+}
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.help-link {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 50%;
+}
+.help-link:hover {
+  background: var(--surface-2);
 }
 .page-head p {
   margin: 0;
@@ -803,6 +825,10 @@ summary .muted {
 .handbook-toc .sub {
   padding-left: 14px;
 }
+.page-head select {
+  width: auto;
+  max-width: 260px;
+}
 .handbook-search input {
   max-width: 460px;
 }
@@ -932,12 +958,22 @@ mark {
 }
 
 /* Druck: nur der Inhalt, schwarz auf weiß */
+@page {
+  margin: 18mm 16mm 20mm;
+  @bottom-left {
+    content: "VAMIREO.linkprotect";
+    font-size: 9pt;
+  }
+  @bottom-right {
+    content: "Seite " counter(page) " von " counter(pages);
+    font-size: 9pt;
+  }
+}
 @media print {
   .topbar,
   .sidebar,
   .skip-link,
   .no-print,
-  .handbook-toc,
   .filters,
   .pager {
     display: none !important;
@@ -947,12 +983,21 @@ mark {
   }
   body,
   .card {
-    background: #fff !important;
-    color: #000 !important;
+    background: var(--paper) !important;
+    color: var(--ink) !important;
   }
   .shell-body,
   .handbook {
     display: block;
+  }
+  .handbook-toc {
+    position: static;
+    max-height: none;
+    break-after: page;
+  }
+  .handbook-toc a {
+    padding: 2px 0;
+    text-decoration: none;
   }
   .shell main {
     max-width: none;
@@ -975,6 +1020,6 @@ mark {
     break-inside: avoid;
   }
   a {
-    color: #000;
+    color: var(--ink);
   }
 }

@@ -1,3 +1,5 @@
+import { Link, useLocation } from "react-router-dom";
+import { HELP } from "./help";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useMutation, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { errorText, type User } from "./client";
@@ -62,10 +64,18 @@ export function PageHead({
   useEffect(() => {
     document.title = `${title} | VAMIREO.linkprotect`;
   }, [title]);
+  const help = HELP[useLocation().pathname];
   return (
     <div className="page-head">
       <div>
-        <h1>{title}</h1>
+        <div className="page-title">
+          <h1>{title}</h1>
+          {help && (
+            <Link className="help-link no-print" to={help} aria-label={`Hilfe zu ${title}`} title="Hilfe">
+              ?
+            </Link>
+          )}
+        </div>
         {intro && <p className="muted">{intro}</p>}
       </div>
       {children && <div className="button-row no-print">{children}</div>}

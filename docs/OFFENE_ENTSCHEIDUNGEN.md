@@ -1,9 +1,14 @@
 # Offene Entscheidungen
 
-- LP-OE01: tatsächliche HTTPS-Basisadresse (Vorschlag linkprotect.<Organisation-Domain>), TLS-Proxy/Netzzugang vom PMG und den Clients.
-- LP-OE02: endgültige, eindeutige Navigationsfarbe; vorläufiger Portalakzent #00646b, recruiting hat bereits Petrol.
-- LP-OE03: Dauer von Linkreferenzen und Löschfristen (Pilot: 7 Tage, max. 30 Tage; abgelaufene Einträge per CLI löschbar).
-- LP-OE04: Berechtigung und Empfängerzuordnung für Freigaben, zeitliche Grenzen, E-Mail-Anfragen; Pilot anonym durch Besitz des Linktokens, ausschließlich Test.
-- LP-OE05: Domain-Allowlist als explizite Freigabe vs. zusätzliche Einzelprüfung; Pilot erlaubt exakte HTTPS-Domains erst nach bewusster Benutzerbestätigung, Deny hat Vorrang. Kein Einschalten im laufenden PMG.
-- LP-OE06: Lokale Bedrohungsdatenquelle, Aktualisierung und Lizenz; keine externe URL-Übermittlung.
-- LP-OE07: SSO-Einzelheiten gemäß TA-OE-11.
+| Nr. | Frage | Vorschlag oder derzeitiger Stand |
+|---|---|---|
+| LP-OE01 | Unter welcher HTTPS-Adresse läuft die Anwendung? Sie muss vom Mail-Gateway und von allen Geräten erreichbar sein. | `linkprotect.<Domain der Organisation>`; eine spätere Änderung macht zugestellte Links ungültig |
+| LP-OE02 | Ist Violett `#51416f` die endgültige Navigationsfarbe? | ja; danach in VAMIREO.sys, Abschnitt 16.2 eintragen |
+| LP-OE03 | Wie lange sollen Links und Protokolle bestehen? | Links 7 Tage, Freigaben höchstens 30 Tage, Protokolle 24 Monate; für Urlaubszeiten eher 30 Tage für Links |
+| LP-OE04 | Dürfen Prüfungen ohne Anmeldung angefordert werden? | ja, so umgesetzt; benachrichtigt wird nur, wer angemeldet anfragt |
+| LP-OE05 | Genügt eine Domain-Freigabe ohne Einzelprüfung? | ja, für ausgewählte exakte Domains; Sperren haben Vorrang |
+| LP-OE06 | Welche Quelle für Sperrlisten, wie oft und mit welcher Lizenz? | Import von Hand ist möglich; automatischer Abruf bräuchte eine Entscheidung |
+| LP-OE07 | Wann kommt der zentrale Anmeldedienst? | siehe TA-OE-11 in VAMIREO.sys |
+| LP-OE08 | Wie sieht die bestehende Defang-Regel im Mail-Gateway aus? | nötig für Phase 0.4: `Defang.pm` bzw. eigene Regel ohne Geheimnisse, Version, ob ein Testsystem vorhanden ist |
+| LP-OE09 | Werden die Abweichungen A-01 bis A-03 freigegeben? | siehe Pflichtenheft |
+| LP-OE10 | Was geschieht mit Konten ausgeschiedener Personen? | bisher nur Deaktivierung; Löschen oder Anonymisieren wäre zu ergänzen |

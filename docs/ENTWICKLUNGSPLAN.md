@@ -1,12 +1,15 @@
 # Entwicklungsplan
 
+Stand 28.12.2026, Version 0.3.0.
+
 | Phase | Ergebnis | Stand |
 |---|---|---|
-| 0.1 | Technischer Pilot: lokales Warnportal, sichere Registrierungsreferenz, Freigabeablauf, CLI, Compose und Tests | in main übernommen; Tag/Publikation separat |
-| 0.2 | VAMIREO-Shell und Sys nach recruiting: Organisation/Logo, lokale verpflichtende 2FA, Rollen, LDAP/Kerberos, OIDC-Konfiguration | Teilausbau: Shell, lokale 2FA, feste Rollen und Logo; LDAP und Kerberos implementiert (echte AD-/Windows-Abnahme offen), OIDC und volle TA-Abdeckung offen |
-| 0.3 | Fachoberfläche (Übersicht, Regeln, Freigaben, Audit, Statistiken), SMTP, Worker, Benachrichtigungen, Ablauf/Löschung, PWA | offen |
-| 0.4 | PMG-9.1-MIME-Integration mit sichere(r)m Rollback, Defang-Fallback bei Fehler, Pilot mit fiktiven Mails; Betriebs-/Backupscripts | offen |
-| 0.5 | Integrations-/Sicherheits-/Barrierefreiheitstests, Abnahme, Zielumgebung, Dokumentation, Wiederherstellung | offen |
-| 1.0 | Produktion | erst nach vollständiger Abnahme und Zustimmung |
+| 0.1 | Technischer Pilot: Portal, Registrierung, Freigabeablauf | in `main` |
+| 0.2 | Lokale Anmeldung mit Zwei-Faktor, LDAP, Kerberos, Organisation und Logo | umgesetzt; Abnahme im echten AD offen |
+| 0.3 | Fachoberfläche, Rollen, E-Mail, Benachrichtigungen, Handbuch, App, Betriebsskripte | umgesetzt auf dem Arbeitszweig; Übernahme nach `main` offen |
+| 0.4 | E-Mails im Proxmox Mail Gateway umschreiben, mit Testmodus, Entschärfen bei Fehlern und Rückweg | **nächster Schritt**; benötigt Angaben zum bestehenden Gateway |
+| 0.5 | Abnahme in der Zielumgebung: echtes AD, Terminalserver, Geräte, ZAP, Datenschutz, Bildschirmfotos | offen |
+| später | Gemeinsame Anmeldung (OpenID Connect) | wartet auf den zentralen Anmeldedienst (TA-OE-11) |
+| 1.0 | Produktion | nach vollständiger Abnahme und Freigabe |
 
-Weiterentwicklung ohne Änderungen an produktivem PMG bis zur separaten Freigabe.
+Am laufenden Mail-Gateway wird bis zur gesonderten Freigabe nichts geändert.

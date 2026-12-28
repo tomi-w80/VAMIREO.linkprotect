@@ -2,10 +2,10 @@ import { BrandLogo } from "../../../shared/branding";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link, NavLink, useLocation, useParams } from "react-router-dom";
 import { Icon } from "../../shell/Icon";
-import { APP_VERSION, DOCS } from "./docs";
+import { APP_VERSION, DOCS, releases } from "./docs";
 import { useSession } from "../../session";
 import { PageHead } from "../../ui";
-import { headings, Markdown } from "./Markdown";
+import { headings, Markdown, slug } from "./Markdown";
 import { highlight, search, sections } from "./search";
 
 const BOOKS = {
@@ -97,6 +97,17 @@ function HandbookSearch({ admin }: { admin: boolean }) {
   );
 }
 
+/** Kapitel (Überschriften der Ebene 2) einzeln, damit sich auch nur eines drucken lässt. */
+export function chapters(source: string): { id: string; title: string; source: string }[] {
+  const starts = headings(source).filter((h) => h.level === 2);
+  const lines = source.split("\n");
+  const at = starts.map((h) => lines.findIndex((l) => l.startsWith("## ") && slug(l.slice(3)) === h.id));
+  return [
+    { id: "", title: "", source: lines.slice(0, at[0] ?? lines.length).join("\n") },
+    ...starts.map((h, i) => ({ id: h.id, title: h.text, source: lines.slice(at[i], at[i + 1]).join("\n") })),
+  ];
+}
+
 /** Fortlaufend gepflegtes Handbuch (docs/BENUTZERHANDBUCH.md, docs/ADMINISTRATION.md). */
 export default function HandbookPage() {
   const { book = "" } = useParams();
@@ -105,6 +116,9 @@ export default function HandbookPage() {
   const current = admin && book === "administration" ? BOOKS.administration : BOOKS[""];
   const text = body(current.source);
   const toc = headings(text);
+  const parts = chapters(text);
+  const [picked, setPicked] = useState("");
+  const chapter = parts.some((p) => p.id === picked) ? picked : "";
 
   // Sprung zum Abschnitt nach einem Suchtreffer (auch in das andere Handbuch).
   useEffect(() => {
@@ -120,13 +134,23 @@ export default function HandbookPage() {
   return (
     <>
       <PageHead title={current.title} intro={current.intro}>
+        <select aria-label="Umfang des Ausdrucks" value={chapter} onChange={(e) => setPicked(e.target.value)}>
+          <option value="">Ganzes Handbuch</option>
+          {parts
+            .filter((p) => p.id)
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+              </option>
+            ))}
+        </select>
         <button type="button" className="secondary" onClick={() => window.print()}>
           <Icon name="print" /> Drucken / als PDF speichern
         </button>
       </PageHead>
       <BrandLogo product className="info-logo" />
-      <p className="print-only small">
-        VAMIREO.linkprotect {APP_VERSION} – Stand des Handbuchs entspricht der installierten Version.
+      <p className="small muted">
+        Version {APP_VERSION}, Stand {releases()[0]?.date.split("-").reverse().join(".")}
       </p>
       {admin && (
         <nav className="tabs no-print" aria-label="Handbücher">
@@ -138,7 +162,7 @@ export default function HandbookPage() {
       )}
       <HandbookSearch admin={admin} />
       <div className="handbook">
-        <nav className="card handbook-toc" aria-label="Inhalt">
+        <nav className={`card handbook-toc${chapter ? " no-print" : ""}`} aria-label="Inhalt">
           <h2>Inhalt</h2>
           <ul>
             {toc.map((h) => (
@@ -149,7 +173,11 @@ export default function HandbookPage() {
           </ul>
         </nav>
         <article className="card handbook-body">
-          <Markdown source={text} />
+          {parts.map((p) => (
+            <div key={p.id} className={chapter && chapter !== p.id ? "no-print" : undefined}>
+              <Markdown source={p.source} />
+            </div>
+          ))}
         </article>
       </div>
     </>

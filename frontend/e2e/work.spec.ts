@@ -91,13 +91,11 @@ test("Lange Sperrliste: Einfügen und Datei bleiben flüssig", async ({ page }) 
   }, list);
   await expect(page.getByText("5000 Domains erkannt")).toBeVisible();
   await expect(page.getByRole("button", { name: "Domains sperren" })).toBeEnabled();
-  await page
-    .getByLabel(/Datei auswählen/)
-    .setInputFiles({
-      name: "liste.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from(list + "\nnoch.example"),
-    });
+  await page.getByLabel(/Datei auswählen/).setInputFiles({
+    name: "liste.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from(list + "\nnoch.example"),
+  });
   await expect(page.getByText("5001 Domains erkannt")).toBeVisible();
   await expect(page.getByRole("button", { name: "Domains sperren" })).toBeDisabled();
 });

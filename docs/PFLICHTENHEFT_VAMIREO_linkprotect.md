@@ -20,3 +20,13 @@ Stand: 28.12.2026 · Entwurf zur Abstimmung
 | LP-12 | Datenschutz: Löschfristen, keine Speicherung von Mailtext, Absendern oder Empfängern ohne begründeten Bedarf; nachvollziehbare Audit-Ereignisse. | MUSS |
 
 Nicht Bestandteil der ersten Phase: Live-Webseitenanalyse, QR-Code-/Anhangserkennung, externe URL-Reputationsdienste. Eine Freigabe ist keine Garantie für sichere Inhalte; nachfolgende Redirects/DNS können sich ändern. Die verbindliche Abnahme erfolgt erst nach allen MUSS-Punkten.
+
+## Abweichungen von VAMIREO.sys zur Freigabe
+
+Diese Abweichungen von MUSS-Vorgaben sind umgesetzt, aber **noch nicht freigegeben** (LP-OE09).
+
+| Nr. | Vorgabe | Abweichung | Begründung |
+|---|---|---|---|
+| A-01 | TA-SSO01 bis SSO10: gemeinsame Anmeldung | fehlt | Der zentrale Anmeldedienst existiert noch nicht. LDAP und Windows-Anmeldung sind vorhanden. |
+| A-02 | TA-M08: öffentliche Basisadresse in Sys → Einstellungen | steht nur in `.env`, in Sys sichtbar | Zugestellte Links, Sitzungen und Windows-Anmeldung hängen an dieser Adresse. Ein Tippfehler in der Oberfläche würde die Anmeldung für alle sperren. |
+| A-03 | TA-X02: Quarantäne bei Virenbefund | Datei wird abgewiesen und nicht gespeichert | Es gibt nur Logo und Profilbild. Eine Aufbewahrung schadhafter Bilder hätte keinen Nutzen. |

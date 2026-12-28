@@ -1,43 +1,51 @@
-# Testreport 0.2.0 – 28.12.2026
+# Testreport 0.3.0
 
-**Entwicklungsstand: Phase 2, Teilausbau – keine Produktionsabnahme.**
+28.12.2026. **Entwicklungsstand, keine Produktionsabnahme.** Alle Daten sind fiktiv.
 
-| Test | Ergebnis | Umgebung / Einschränkung |
+## Automatische Tests
+
+| Prüfung | Ergebnis | Umgebung |
 |---|---|---|
-| Backend: pytest | 24 bestanden | Python 3.12, SQLite; darunter neue Tests zu Passwortwechsel, TOTP/Replay, Recovery, Sitzungsfrist, Rate-Limits, Rechte-Trennung und Logo-Upload |
-| Alembic Migration 0001 → 0002 → 0001 → 0002 → base | bestanden | SQLite-Testdatenbank |
-| Frontend: TypeScript + Vite | Build erfolgreich | lokal Node 24, CI Node 22 |
-| Vitest | 2 bestanden | lokale Unit-Tests |
-| Playwright | 5 bestanden | Chromium, simulierte API-Antworten; Portal, Sys-Navigation, Passwortwechsel/MFA, Rechte, mobile Darstellung und Dark Mode |
-| axe automatische Checks | keine Verstöße in geprüften Zuständen | keine vollständige WCAG-Abnahme |
-| Logo-Virenscanner | Fehler werden abgewiesen, Logo bleibt erhalten | Scan im API-Test simuliert; echter ClamAV-Dienst und Signaturupdate noch nicht erprobt |
-| GitHub CI 0.1.0 | erfolgreich | PostgreSQL, Frontend, Docker-Builds, kritischer Trivy-Scan; CI 0.2.0 separat prüfen |
-| Compose mit ClamAV / PMG 9.1 MIME-Integration | nicht durchgeführt | keine lokale Docker-Engine; produktives PMG unverändert |
-| AD/Kerberos/OIDC, SMTP, PWA, Backup, ZAP | nicht durchgeführt | Umsetzung und Abnahme folgen |
+| Backend, pytest | 103 bestanden | Python 3.12, PostgreSQL 16 lokal |
+| LDAPS, STARTTLS, Kerberos | 3 bestanden | **Simulation:** Samba-Test-AD im Container |
+| Lint, Format, Typen (Backend und Frontend) | ohne Befund | ruff, mypy, ESLint, TypeScript |
+| Abgleich Modell und Migration | keine Abweichung | Alembic |
+| Migration 0004 → 0005 mit fiktiven Altdaten, zurück und erneut | bestanden | Status, Regeln, Rollen und Protokoll bleiben erhalten; PostgreSQL 16 |
+| Vitest | 65 bestanden | einschließlich Kontrast aller Farbpaare und Hilfeverweise |
+| Playwright | 48 bestanden | Chromium, **simulierte API-Antworten** |
+| axe | keine Verstöße auf 22 Seiten | hell, dunkel und 360 px; ersetzt keine Prüfung mit Screenreader |
+| Skriptprüfung | ohne Befund | shellcheck |
 
-Keine realen Mitarbeiter- oder Maildaten verwendet. Bekannte Grenzen siehe Architektur und Anforderungsmatrix. Phase 2 ist nicht abgeschlossen. Ein Pilot-Release 0.1.0 ist kein Produktionsrelease; 0.2.0 bleibt in einem Entwicklungszweig.
+Die GitHub-CI prüft jeden Commit zusätzlich mit PostgreSQL 17, den ausgelieferten Images und Trivy. Maßgeblich ist ihr Ergebnis am jeweiligen Commit.
 
-CI 0.2.0 (erster Lauf, 52259800400): PostgreSQL-Backend, Frontend und Frontend-Image bestanden, Backend-Image-Scan meldete fünf kritische Befunde in Pillow 12.2.0. Pillow auf die von Trivy genannte korrigierte Version 13.0.0 angehoben; Bilddekodierung auf die erlaubten Formate eingeschränkt. Erneute CI erforderlich.
+## Durchlauf im echten Stack
 
+Sieben echte Container und Mailpit, Browser gegen das echte Backend. **Einschränkung:** Für den lokalen Bau war die Debian- und Alpine-Paketquelle nicht erreichbar. Verwendet wurde das volle Python-Image ohne Aktualisierung der Systempakete; der übrige Aufbau war gleich.
 
-## AD-/LDAP-Teilausbau
+| Ablauf | Ergebnis |
+|---|---|
+| Installation, Erstanmeldung mit Passwortwechsel und Zwei-Faktor | bestanden |
+| Logo und Profilbild durch echtes ClamAV | bestanden |
+| Link registrieren, anfragen, Benachrichtigung, freigeben, öffnen ohne Referer | bestanden |
+| E-Mail über STARTTLS mit eigener CA | bestanden, **Simulation:** Mailpit |
+| Import von 5.000 Domains | bestanden |
+| Service Worker, Manifest, Offline-Seite | bestanden |
+| Alle Seiten ohne CSP- oder Konsolenfehler | bestanden |
+| Backup und Wiederherstellung auf leerem System | bestanden, 29 Sekunden, gleiche Prüfsumme der Daten |
+| Falsches Kennwort, Abbruch, Backup aus neuerer Version | richtig abgewiesen |
+| Update 0.3.0 auf eine Testversion 0.3.1 | bestanden, 30 Sekunden |
+| Deinstallation mit und ohne Daten | bestanden |
 
-- 31 lokale Backend-Tests bestanden; zwei zusätzliche Samba-Integrationstests ohne Testcontainer lokal bewusst übersprungen.
-- Echter lokaler TLS-Handshake mit synthetischen Zertifikaten: gültiges Zertifikat lässt erst danach den Bind zu; falscher Hostname, fremde CA und abgelaufenes Serverzertifikat werden vor dem Bind abgewiesen.
-- Simulierte Directory-Antworten in API-Tests: Gruppenausschluss, Erstlogin, lokale Namenskollision ohne Directory-Fallback, objectGUID-Rename, Sys-Rechte-Sperre, Import/Rollenkopie, bestätigte Umstellung, Konfigurationswiderruf und AD-Ausfall.
-- SQLite-Migrationszyklus 0002 → 0003 → 0002 → 0003 → base erfolgreich; PostgreSQL-CI separat.
-- Neuer verpflichtender CI-Job für echte LDAPS- und STARTTLS-Tests gegen einen synthetischen lokalen Samba-AD-Testcontainer. Ergebnis offen; keine Abnahme im echten AD.
-- Frontend-Build erfolgreich, 2 Vitest-Tests und 7 Playwright-Tests bestanden (Chromium aus npm-Browserpaket, simulierte API-Antworten); AD-Konfigurations-/Verbindungstest-Oberfläche, leerer Passwortwert bei bestehendem Bind-Passwort, AD-Profil ohne lokale Passwortänderung sowie axe in geprüften Zuständen.
+Nach diesem Durchlauf kamen Handbuchdruck, Kontexthilfe und kleine Gestaltungsänderungen hinzu. Sie sind durch die automatischen Tests abgedeckt. `scripts/test-stack.sh` (Installation, Registrierung, Backup, Wiederherstellung) wurde mit dem Endstand erneut bestanden.
 
+Im Durchlauf gefundene und behobene Fehler: Nach einem Update konnte das Backend Programmdateien wegen zu strenger Dateirechte nicht lesen. Lange Sperrlisten blockierten beim Einfügen den Browser.
 
-## Windows-Anmeldung (Kerberos) – Teilausbau
+## Nicht ausgeführt
 
-- Lokal: 33 Backend-Tests bestanden (SQLite); drei Samba-Tests sind ohne Test-AD bewusst übersprungen. Neue Tests: MIT-Keytab-Parser (AES/RC4, beschädigte Dateien), Konfiguration, Realm, Fremdherkunft, Negotiate-Challenge, NTLM-Ablehnung, atomarer Replay-Hash, Gruppenregel, lokale Kontokollision und unabhängiger Sitzungswiderruf.
-- Lokal: Alembic 0004 Upgrade, Downgrade auf 0003, erneutes Upgrade und Downgrade bis base bestanden (SQLite).
-- Frontend-Build und 2 Vitest-Tests erfolgreich, 9 Playwright-Tests bestanden. Windows-UI mit simulierten API-Antworten: automatischer Fehlversuch, manuelle Anmeldung, Abmelde-Unterdrückung und Keytab-Metadaten.
-- CI erweitert: echtes SPNEGO mit synthetischen Samba-KDC-Tickets, direkte/verschachtelte Gruppenzugehörigkeit, Mutual Authentication, Replay und Ausschluss fremder Gruppen. CI-Ergebnis für diesen Commit separat im PR prüfen.
-- Nicht getestet: echter Windows-/Terminalserver-Browser, Produktiv-AD, produktive TLS-Proxies, Compose mit ClamAV und PMG 9.1. Keine Produktionsabnahme.
-
-Erster Kerberos-CI-Lauf 52269137124: beide Images und Frontend bestanden; PostgreSQL-Replay-Test und Samba-Keytab-Parser fehlgeschlagen. Korrektur: explizites INSERT RETURNING statt treiberabhängigem rowcount; MIT-Keytab-v2-Record-Padding/Heimdal-Erweiterung und EOF-Markierung berücksichtigen. Neue CI erforderlich.
-
-Zweiter Kerberos-CI-Lauf 52269712748: PostgreSQL, Frontend und beide Images bestanden; Samba-Keytab mit AES128/256 erkannt. Native SPNEGO-Ticketannahme scheiterte noch, GSSAPI-Acceptor an die Recruiting-Referenz angepasst (Kerberos-Prüfung des ausgehandelten Mechanismus bleibt zwingend), Test der nativen Verbindung separat ergänzt. Neue CI erforderlich.
+- echtes Active Directory, echte Windows-Anmeldung an Domänen-PC oder Terminalserver
+- Update einer bestehenden Installation von 0.2.0 auf 0.3.0 mit den Skripten (nur die Datenbankmigration ist geprüft)
+- Umschreiben von E-Mails im Proxmox Mail Gateway (noch nicht entwickelt)
+- gemeinsame Anmeldung über OpenID Connect (noch nicht entwickelt)
+- OWASP ZAP, Prüfung mit Screenreader
+- Installation als App auf echten Android-, iOS- und Windows-Geräten
+- Parallelbetrieb mit einer anderen VAMIREO-Anwendung, Last und große Datenmengen

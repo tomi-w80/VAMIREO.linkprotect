@@ -79,7 +79,7 @@ button.secondary:hover:not(:disabled),
 }
 button.danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--danger-text);
 }
 button:disabled {
   opacity: 0.55;
