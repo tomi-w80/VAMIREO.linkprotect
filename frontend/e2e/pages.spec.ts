@@ -44,6 +44,11 @@ for (const [user, path, title] of PAGES)
     await page.setViewportSize({ width: 360, height: 740 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     await expectAccessible(page);
+    // Breitere Schrift bzw. größerer Zeichenabstand (WCAG 1.4.12) darf nichts abschneiden.
+    await page.addStyleTag({
+      content: "* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important }",
+    });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     expect(problems).toEqual([]);
   });
 

@@ -6,6 +6,8 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:4173",
     browserName: "chromium",
+    // Ohne Farbübergänge, damit axe nie einen Zwischenton misst.
+    contextOptions: { reducedMotion: "reduce" },
     launchOptions: process.env.CHROMIUM_PATH
       ? { executablePath: process.env.CHROMIUM_PATH, args: ["--no-sandbox"] }
       : {},

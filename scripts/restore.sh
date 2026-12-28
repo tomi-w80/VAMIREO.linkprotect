@@ -4,7 +4,7 @@
 . "$(dirname "$0")/lib.sh"
 umask 077 # Geheimnisse und Datenbankinhalte nur fuer den Eigentuemer
 need docker gpg tar
-[ $# -ge 1 ] && [ -r "$1" ] || die "Bitte eine Backup-Datei angeben."
+[ -r "${1:-}" ] || die "Bitte eine Backup-Datei angeben."
 [ -s "$PASSPHRASE_FILE" ] || die "Backup-Kennwort fehlt: $PASSPHRASE_FILE"
 started=$(date +%s)
 
@@ -13,7 +13,9 @@ trap 'rm -rf "$work"' EXIT INT TERM
 gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$PASSPHRASE_FILE" --output "$work/backup.tar" --decrypt "$1" ||
   die "Backup kann nicht entschluesselt werden."
 tar -C "$work" -xf "$work/backup.tar"
-[ -s "$work/database.dump" ] && [ -s "$work/env" ] || die "Backup ist unvollstaendig."
+for part in database.dump env; do
+  [ -s "$work/$part" ] || die "Backup ist unvollstaendig."
+done
 echo "Backup von Version $(cat "$work/VERSION"), installiert ist $(cat VERSION)."
 newest=$(printf '%s\n%s\n' "$(cat "$work/VERSION")" "$(cat VERSION)" | sort -V | tail -n 1)
 [ "$newest" = "$(cat VERSION)" ] || die "Das Backup stammt aus einer neueren Version. Bitte zuerst diese Version installieren."

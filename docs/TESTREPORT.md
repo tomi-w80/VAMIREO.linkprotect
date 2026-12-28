@@ -38,7 +38,7 @@ Sieben echte Container und Mailpit, Browser gegen das echte Backend. **Einschrä
 
 Nach diesem Durchlauf kamen Handbuchdruck, Kontexthilfe und kleine Gestaltungsänderungen hinzu. Sie sind durch die automatischen Tests abgedeckt. `scripts/test-stack.sh` (Installation, Registrierung, Backup, Wiederherstellung) wurde mit dem Endstand erneut bestanden.
 
-Im Durchlauf gefundene und behobene Fehler: Nach einem Update konnte das Backend Programmdateien wegen zu strenger Dateirechte nicht lesen. Lange Sperrlisten blockierten beim Einfügen den Browser.
+Im Durchlauf gefundene und behobene Fehler: Nach einem Update konnte das Backend Programmdateien wegen zu strenger Dateirechte nicht lesen. Lange Sperrlisten blockierten beim Einfügen den Browser. Der erste CI-Lauf zu 0.3.0 (52283278758) zeigte außerdem, dass lange Überschriften bei 360 px mit breiteren Schriften überliefen. Alle Seiten werden jetzt zusätzlich mit vergrößertem Zeichenabstand geprüft (WCAG 1.4.12).
 
 ## Nicht ausgeführt
 

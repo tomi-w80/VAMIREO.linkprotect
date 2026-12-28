@@ -385,8 +385,14 @@ button.nav-collapse {
   flex: 1 1 340px;
   max-width: 74ch;
 }
+.page-head > div,
+.page-title h1 {
+  min-width: 0;
+}
 .page-title h1 {
   margin: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .page-title {
   display: flex;
