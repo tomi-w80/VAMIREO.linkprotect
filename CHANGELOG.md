@@ -9,6 +9,9 @@
 - Persistenter Organisationslogo-Upload mit zwingender ClamAV-Prüfung, Bildvalidierung und Rücksetzung auf das Produktlogo.
 - Datenbankmigration 0002, Anmeldungsschutz, zusätzliche API- und Browser-Tests.
 
+### Sicherheit
+- Pillow auf 13.0.0 aktualisiert, nachdem Trivy fünf kritische Befunde in 12.2.0 gemeldet hatte. Bilddekodierung zusätzlich bereits beim Öffnen auf PNG, JPEG und WebP begrenzt.
+
 ### Offen
 - Phase 2 ist noch nicht abgeschlossen. AD/Kerberos/OIDC, frei definierbare Rollen, vollständige Sys-Vorgaben, echte Virenscanner-/Compose-Integration und Produktionsabnahme fehlen.
 

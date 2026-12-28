@@ -16,3 +16,5 @@
 | AD/Kerberos/OIDC, SMTP, PWA, Backup, ZAP | nicht durchgeführt | Umsetzung und Abnahme folgen |
 
 Keine realen Mitarbeiter- oder Maildaten verwendet. Bekannte Grenzen siehe Architektur und Anforderungsmatrix. Phase 2 ist nicht abgeschlossen. Ein Pilot-Release 0.1.0 ist kein Produktionsrelease; 0.2.0 bleibt in einem Entwicklungszweig.
+
+CI 0.2.0 (erster Lauf, 52259800400): PostgreSQL-Backend, Frontend und Frontend-Image bestanden, Backend-Image-Scan meldete fünf kritische Befunde in Pillow 12.2.0. Pillow auf die von Trivy genannte korrigierte Version 13.0.0 angehoben; Bilddekodierung auf die erlaubten Formate eingeschränkt. Erneute CI erforderlich.

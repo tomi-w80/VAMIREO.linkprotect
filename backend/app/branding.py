@@ -44,13 +44,13 @@ def clean_image(data: bytes) -> bytes:
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error",Image.DecompressionBombWarning)
-            with Image.open(io.BytesIO(data)) as img:
+            with Image.open(io.BytesIO(data), formats=["PNG", "JPEG", "WEBP"]) as img:
                 if img.format not in {"PNG","JPEG","WEBP"} or getattr(img,"n_frames",1)!=1:
                     raise ValueError("Nur statische PNG-, JPEG- oder WEBP-Bilder.")
                 if img.width*img.height > 8_000_000 or min(img.size)<1:
                     raise ValueError("Bildabmessungen zu groß.")
                 img.verify()
-            with Image.open(io.BytesIO(data)) as img:
+            with Image.open(io.BytesIO(data), formats=["PNG", "JPEG", "WEBP"]) as img:
                 img.thumbnail((1600,1200))
                 fresh=Image.new("RGBA",img.size)
                 fresh.paste(img.convert("RGBA"))
