@@ -341,6 +341,9 @@ def test_keytab_parser():
     assert kerberos.parse_keytab(raw)==[{"principal":"HTTP/portal.example.org@EXAMPLE.TEST","kvno":257,
         "enctype":18,"enctype_name":"AES256-SHA1","strong":True}]
     assert not kerberos.parse_keytab(fake_keytab(23))[0]["strong"]
+    # Heimdal adds flags after kvno32; MIT permits record padding and an EOF marker.
+    padded=raw[:2]+struct.pack(">i",len(raw)-6+4)+raw[6:]+b"\0"*8
+    assert kerberos.parse_keytab(padded)==kerberos.parse_keytab(raw)
     for bad in (raw[:-1],raw+b"x",b"\x05\x01",b"\x05\x02",raw[:10],b"\x05\x02"+struct.pack(">i",-100)):
         with pytest.raises(ValueError): kerberos.parse_keytab(bad)
 
@@ -410,7 +413,7 @@ def test_samba_kerberos_end_to_end(env,tmp_path,monkeypatch):
     conf.write_text("[libdefaults]\n default_realm = "+realm+"\n dns_lookup_kdc = false\n dns_lookup_realm = false\n"
       " dns_canonicalize_hostname = false\n rdns = false\n udp_preference_limit = 1\n"
       " permitted_enctypes = aes256-cts-hmac-sha1-96 aes128-cts-hmac-sha1-96\n"
-      "[realms]\n "+realm+" = {\n kdc = 127.0.0.1:16088\n }\n")
+      "[realms]\n "+realm+" = {\n kdc = 127.0.0.1:16088\n }\n[domain_realm]\n portal.example.org = "+realm+"\n")
     monkeypatch.setenv("KRB5_CONFIG",str(conf))
     monkeypatch.setenv("KRB5RCACHEDIR",str(tmp_path))
     monkeypatch.setenv("LINKPROTECT_KERBEROS_KEYTAB",str(certs/"http.keytab"))

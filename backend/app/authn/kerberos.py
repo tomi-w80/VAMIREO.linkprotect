@@ -53,7 +53,10 @@ def parse_keytab(data):
     try:
         while pos<len(data):
             size=struct.unpack_from(">i",data,pos)[0];pos+=4
-            if size==0 or pos+abs(size)>len(data): raise ValueError()
+            if size==0:
+                if any(data[pos:]): raise ValueError()
+                break
+            if pos+abs(size)>len(data): raise ValueError()
             rec=data[pos:pos+abs(size)];pos+=abs(size)
             if size<0: continue
             p=0
@@ -72,9 +75,10 @@ def parse_keytab(data):
             realm=counted();parts=[counted() for _ in range(n)]
             take(8)  # name type, timestamp
             kvno=take(1)[0];enctype=u16();length=u16();take(length)
-            if len(rec)-p==4:
+            # MIT v2 permits trailing record space (reused holes); Heimdal may append flags.
+            if len(rec)-p>=4:
                 kvno=struct.unpack(">I",take(4))[0] or kvno
-            if p!=len(rec) or not length or not kvno: raise ValueError()
+            if not length or not kvno: raise ValueError()
             strong=enctype in AES and length==AES[enctype][1]
             entries.append({"principal":"/".join(parts)+"@"+realm,"kvno":kvno,"enctype":enctype,
                             "enctype_name":AES.get(enctype,("RC4" if enctype==23 else "DES/anderer Typ",0))[0],
@@ -143,8 +147,10 @@ def register(db,token):
     current=now()
     db.execute(delete(KerberosReplay).where(KerberosReplay.seen_at<current-timedelta(hours=24)))
     insert=pg_insert if db.get_bind().dialect.name=="postgresql" else sqlite_insert
+    # RETURNING is reliable with both psycopg and SQLite. INSERT rowcount is not portable.
     result=db.execute(insert(KerberosReplay).values(token_hash=hashlib.sha256(token).hexdigest(),
-                       seen_at=current).on_conflict_do_nothing(index_elements=["token_hash"]))
-    accepted=result.rowcount==1
+                       seen_at=current).on_conflict_do_nothing(index_elements=["token_hash"])
+                       .returning(KerberosReplay.token_hash))
+    accepted=result.scalar_one_or_none() is not None
     db.commit()
     return accepted

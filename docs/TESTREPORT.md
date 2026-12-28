@@ -37,3 +37,5 @@ CI 0.2.0 (erster Lauf, 52259800400): PostgreSQL-Backend, Frontend und Frontend-I
 - Frontend-Build und 2 Vitest-Tests erfolgreich, 9 Playwright-Tests bestanden. Windows-UI mit simulierten API-Antworten: automatischer Fehlversuch, manuelle Anmeldung, Abmelde-Unterdrückung und Keytab-Metadaten.
 - CI erweitert: echtes SPNEGO mit synthetischen Samba-KDC-Tickets, direkte/verschachtelte Gruppenzugehörigkeit, Mutual Authentication, Replay und Ausschluss fremder Gruppen. CI-Ergebnis für diesen Commit separat im PR prüfen.
 - Nicht getestet: echter Windows-/Terminalserver-Browser, Produktiv-AD, produktive TLS-Proxies, Compose mit ClamAV und PMG 9.1. Keine Produktionsabnahme.
+
+Erster Kerberos-CI-Lauf 52269137124: beide Images und Frontend bestanden; PostgreSQL-Replay-Test und Samba-Keytab-Parser fehlgeschlagen. Korrektur: explizites INSERT RETURNING statt treiberabhängigem rowcount; MIT-Keytab-v2-Record-Padding/Heimdal-Erweiterung und EOF-Markierung berücksichtigen. Neue CI erforderlich.

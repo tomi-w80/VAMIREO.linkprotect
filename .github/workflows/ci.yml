@@ -61,6 +61,7 @@ jobs:
             [ "$(docker inspect -f '{{.State.Health.Status}}' linkprotect-test-ad)" = healthy ] && break; sleep 2
           done
           [ "$(docker inspect -f '{{.State.Health.Status}}' linkprotect-test-ad)" = healthy ]
+          docker exec linkprotect-test-ad klist -k -e /var/lib/samba/http.keytab
           docker cp linkprotect-test-ad:/var/lib/samba/http.keytab deploy/test-ad/certs/http.keytab
           chmod 600 deploy/test-ad/certs/http.keytab
       - name: LDAPS, STARTTLS and Kerberos against simulated AD
