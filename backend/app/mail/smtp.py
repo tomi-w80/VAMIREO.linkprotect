@@ -1,4 +1,8 @@
-"""SMTP delivery, adapted from VAMIREO.recruiting. Always encrypted with certificate and host name check."""
+"""SMTP delivery, adapted from VAMIREO.recruiting.
+
+Encrypted connections always check certificate and host name. The only unencrypted option is an internal
+relay that an administrator confirmed (deviation A-04), and then without login: no credentials in clear text.
+"""
 
 import re
 import smtplib
@@ -39,7 +43,8 @@ class SmtpForm(BaseModel):
     enabled: bool = False
     host: str = Field(default="", max_length=253)
     port: int = Field(default=587, ge=1, le=65535)
-    security: Literal["starttls", "tls"] = "starttls"
+    security: Literal["starttls", "tls", "none"] = "starttls"
+    confirm_unencrypted: bool = False
     username: str = Field(default="", max_length=254)
     password: str | None = Field(default=None, max_length=1024)
     from_address: str = Field(default="", max_length=254)
@@ -83,7 +88,7 @@ def public(cfg: SmtpConfig) -> dict:
 
 
 def candidate(form: SmtpForm, old: SmtpConfig, key: bytes, require_complete=False) -> SmtpConfig:
-    values = form.model_dump(exclude={"password", "revision"})
+    values = form.model_dump(exclude={"password", "revision", "confirm_unencrypted"})
     for k in ("host", "username", "from_address", "from_name", "reply_to", "ca_certificates_pem"):
         values[k] = values[k].strip()
     values["host"] = values["host"].lower()
@@ -103,6 +108,12 @@ def candidate(form: SmtpForm, old: SmtpConfig, key: bytes, require_complete=Fals
     encrypted = old.password_enc
     if form.password is not None:
         encrypted = Fernet(key).encrypt(_PREFIX + form.password.encode()) if form.password else None
+    if values["security"] == "none":
+        if not form.confirm_unencrypted:
+            raise ValueError("Bitte bestätigen, dass der Mailserver nur im internen Netz erreichbar ist.")
+        if values["username"] or form.password:
+            raise ValueError("Ohne Verschlüsselung ist keine Anmeldung am Mailserver zulässig.")
+        encrypted = None
     if values["enabled"] or require_complete:
         if not values["host"] or not values["from_address"]:
             raise ValueError("Server und Absenderadresse sind erforderlich.")
@@ -172,12 +183,14 @@ def send(cfg: SmtpConfig, key: bytes, mail: OutgoingMail) -> None:
             client = smtplib.SMTP(cfg.host, cfg.port, timeout=TIMEOUT)
         with client:
             client.ehlo()
-            if cfg.security != "tls":
+            if cfg.security == "starttls":
                 if not client.has_extn("starttls"):
-                    raise SmtpError("Der Mailserver bietet kein STARTTLS an. Unverschlüsselter Versand ist unzulässig.")
+                    raise SmtpError("Der Mailserver bietet kein STARTTLS an. Port und Verschlüsselung prüfen.")
                 client.starttls(context=_tls(cfg))
                 client.ehlo()
             if cfg.username and secret is not None:
+                if cfg.security == "none":
+                    raise SmtpError("Ohne Verschlüsselung ist keine Anmeldung am Mailserver zulässig.")
                 client.login(cfg.username, secret)
             client.send_message(_mime(cfg, mail))
     except SmtpError:

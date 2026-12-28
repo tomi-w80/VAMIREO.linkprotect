@@ -88,6 +88,35 @@ test("Verzeichnisdienst testen und speichern, ohne das gespeicherte Passwort zu 
   await expect(page.getByText("Konfiguration gespeichert.")).toBeVisible();
 });
 
+test("Internes Relay über Port 25: nur mit Bestätigung und ohne Anmeldung", async ({ page }) => {
+  let sent: Record<string, unknown> | undefined;
+  await mockApi(page, admin, {
+    "PUT /api/sys/mail": (r: Route) => {
+      sent = r.request().postDataJSON();
+      return r.fulfill({ json: { ...(API["/api/sys/mail"] as object), ...sent, revision: 2 } });
+    },
+  });
+  await page.goto("/app/sys/mail");
+  await page.getByLabel("Server (DNS-Name)").fill("mail.example.test");
+  await page.getByLabel("Absenderadresse").fill("linkprotect@example.test");
+  await page.getByLabel("Verschlüsselung").selectOption("none");
+  await expect(page.getByLabel("Port", { exact: true })).toHaveValue("25");
+  await expect(page.getByLabel("Benutzername (optional)")).toHaveCount(0);
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Speichern" }).click();
+  expect(sent).toBeUndefined();
+  await page.getByLabel(/nur im internen Netz erreichbar/).check();
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("E-Mail-Versand gespeichert.")).toBeVisible();
+  expect(sent).toMatchObject({
+    security: "none",
+    port: 25,
+    username: "",
+    password: "",
+    confirm_unencrypted: true,
+  });
+});
+
 test("Benutzer bearbeiten: eigenes Konto geschützt, Startpasswort einmalig sichtbar", async ({ page }) => {
   let sent: unknown;
   const path = "/api/sys/users/" + reviewer.id;

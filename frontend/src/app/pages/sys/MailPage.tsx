@@ -21,7 +21,7 @@ type Config = {
   enabled: boolean;
   host: string;
   port: number;
-  security: "starttls" | "tls";
+  security: "starttls" | "tls" | "none";
   username: string;
   from_address: string;
   from_name: string;
@@ -51,6 +51,7 @@ type Message = {
   sent_at: string | null;
   next_attempt_at: string | null;
 };
+const PORTS = { starttls: 587, tls: 465, none: 25 };
 const STATES: Record<string, string> = {
   pending: "Wartet",
   sending: "Wird gesendet",
@@ -104,9 +105,12 @@ function ServerForm({ data }: { data: Config }) {
   const write = can("sys.mail.write");
   const [form, setForm] = useState(data);
   const [password, setPassword] = useState("");
+  const relay = form.security === "none";
+  const [confirmed, setConfirmed] = useState(relay);
   const [recipient, setRecipient] = useState(user.email);
   const payload = () => {
     const { has_password: _, ...body } = form;
+    if (relay) return { ...body, username: "", password: "", confirm_unencrypted: confirmed };
     return { ...body, password: password || (form.username ? null : "") };
   };
   const save = useAction(
@@ -155,21 +159,37 @@ function ServerForm({ data }: { data: Config }) {
               onChange={(e) => setForm({ ...form, enabled: e.target.checked })}
             />
             {text("host", "Server (DNS-Name)")}
-            <Field label="Verschlüsselung" hint="Das Zertifikat des Mailservers wird immer geprüft.">
+            <Field
+              label="Verschlüsselung"
+              hint={
+                relay
+                  ? "E-Mails laufen im Klartext durch Ihr Netz. Eine Anmeldung ist so nicht möglich."
+                  : "Das Zertifikat des Mailservers wird immer geprüft."
+              }
+            >
               {(ids) => (
                 <select
                   {...ids}
                   value={form.security}
                   onChange={(e) => {
                     const security = e.target.value as Config["security"];
-                    setForm({ ...form, security, port: security === "tls" ? 465 : 587 });
+                    setForm({ ...form, security, port: PORTS[security] });
                   }}
                 >
-                  <option value="starttls">STARTTLS</option>
-                  <option value="tls">TLS</option>
+                  <option value="starttls">STARTTLS (empfohlen, Port 587)</option>
+                  <option value="tls">TLS (Port 465)</option>
+                  <option value="none">Unverschlüsselt, nur internes Relay (Port 25)</option>
                 </select>
               )}
             </Field>
+            {relay && (
+              <Check
+                label="Der Mailserver ist nur im internen Netz erreichbar, unverschlüsselte Übertragung ist zulässig."
+                required
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+              />
+            )}
             <Field label="Port">
               {(ids) => (
                 <input
@@ -183,22 +203,26 @@ function ServerForm({ data }: { data: Config }) {
                 />
               )}
             </Field>
-            {text("username", "Benutzername (optional)")}
-            <Field
-              label="Passwort"
-              hint={data.has_password ? "Gespeichert. Leer lassen, um es beizubehalten." : undefined}
-            >
-              {(ids) => (
-                <input
-                  {...ids}
-                  type="password"
-                  autoComplete="new-password"
-                  maxLength={1024}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              )}
-            </Field>
+            {!relay && (
+              <>
+                {text("username", "Benutzername (optional)")}
+                <Field
+                  label="Passwort"
+                  hint={data.has_password ? "Gespeichert. Leer lassen, um es beizubehalten." : undefined}
+                >
+                  {(ids) => (
+                    <input
+                      {...ids}
+                      type="password"
+                      autoComplete="new-password"
+                      maxLength={1024}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  )}
+                </Field>
+              </>
+            )}
             {text("from_address", "Absenderadresse", "email")}
             {text("from_name", "Absendername")}
             {text("reply_to", "Antwortadresse (optional)", "email")}
@@ -215,17 +239,19 @@ function ServerForm({ data }: { data: Config }) {
                 />
               )}
             </Field>
-            <Field label="Eigene CA-Zertifikate (PEM, optional)">
-              {(ids) => (
-                <textarea
-                  {...ids}
-                  rows={4}
-                  maxLength={65536}
-                  value={form.ca_certificates_pem}
-                  onChange={(e) => setForm({ ...form, ca_certificates_pem: e.target.value })}
-                />
-              )}
-            </Field>
+            {!relay && (
+              <Field label="Eigene CA-Zertifikate (PEM, optional)">
+                {(ids) => (
+                  <textarea
+                    {...ids}
+                    rows={4}
+                    maxLength={65536}
+                    value={form.ca_certificates_pem}
+                    onChange={(e) => setForm({ ...form, ca_certificates_pem: e.target.value })}
+                  />
+                )}
+              </Field>
+            )}
           </fieldset>
           <Outcome action={save}>E-Mail-Versand gespeichert.</Outcome>
           {write && <button disabled={save.isPending}>Speichern</button>}

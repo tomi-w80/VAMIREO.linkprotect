@@ -59,7 +59,8 @@ Testen Sie zuerst die Schaltfläche und schalten Sie erst danach die automatisch
 
 ### 4.3 E-Mail-Versand
 
-- **Mailserver:** Server, Port, STARTTLS oder SMTPS, Absender und Antwortadresse. Das Zertifikat wird immer geprüft. „Testnachricht senden“ verwendet die Angaben im Formular, auch vor dem Speichern.
+- **Mailserver:** Server, Port, STARTTLS oder TLS, Absender und Antwortadresse. Das Zertifikat wird immer geprüft. „Testnachricht senden“ verwendet die Angaben im Formular, auch vor dem Speichern.
+- **Internes Relay (Port 25):** „Unverschlüsselt, nur internes Relay“ ist für Mailserver gedacht, die nur im internen Netz erreichbar sind. Sie müssen das ausdrücklich bestätigen. Benutzername und Passwort entfallen, damit sie nie im Klartext übertragen werden. Der Mailserver muss deshalb E-Mails von der Adresse des Linkprotect-Servers ohne Anmeldung annehmen.
 - **Vorlagen:** Betreff und Text mit Platzhaltern und Vorschau. „Zurücksetzen“ stellt den mitgelieferten Text wieder her.
 - **Versandprotokoll:** Status und Fehler jeder E-Mail, erneutes Senden möglich. Den Inhalt sieht nur, wer das Recht dazu hat.
 
@@ -104,7 +105,7 @@ Alle Befehle im Installationsverzeichnis ausführen.
 
 ### 6.3 Update
 
-`scripts/update.sh v0.4.2` (mit der gewünschten Version) sichert zuerst, holt dann die Version, baut die Container und aktualisiert die Datenbank. Schlägt etwas fehl, zeigt das Skript die Befehle für den Rückweg.
+`scripts/update.sh v0.4.3` (mit der gewünschten Version) sichert zuerst, holt dann die Version, baut die Container und aktualisiert die Datenbank. Schlägt etwas fehl, zeigt das Skript die Befehle für den Rückweg.
 
 ### 6.4 Notfallzugang
 
@@ -128,6 +129,7 @@ Einmal je Stunde löscht das System abgelaufene Links samt Anfragen, abgelaufene
 | Anzeichen | Ursache und Abhilfe |
 |---|---|
 | Logo oder Profilbild wird abgelehnt | ClamAV ist nicht bereit: `docker compose ps clamav`, Zugriff auf den Signaturserver prüfen. |
+| „Der Mailserver hat die Empfängeradresse abgelehnt.“ | Bei einem internen Relay erlaubt der Mailserver die Adresse des Linkprotect-Servers meist noch nicht; dort als vertrauenswürdig eintragen. |
 | E-Mails bleiben „Wartet“ | Dienste `worker` und `scheduler` prüfen. |
 | Niemand kann sich mit AD-Konto anmelden | „Verbindung testen“ unter Verzeichnisdienst; Zertifikat und Passwort des Dienstkontos prüfen. |
 | Anmeldung meldet zu viele Versuche | Zehn Minuten warten; die Sperre gilt je Konto und Adresse. |

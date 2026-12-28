@@ -1,4 +1,4 @@
-# Testreport 0.4.2
+# Testreport 0.4.3
 
 28.12.2026. **Entwicklungsstand, keine Produktionsabnahme.** Alle Daten sind fiktiv.
 
@@ -6,14 +6,14 @@
 
 | Prüfung | Ergebnis | Umgebung |
 |---|---|---|
-| Backend, pytest | 113 bestanden | Python 3.12, PostgreSQL 16 lokal |
+| Backend, pytest | 114 bestanden | Python 3.12, PostgreSQL 16 lokal |
 | LDAPS, STARTTLS, Kerberos | 3 bestanden, Dienstkonto als `name@domäne`, `DOMÄNE\name` und Bind-DN | **Simulation:** Samba-Test-AD im Container |
 | Gateway-Erweiterung, Perl | 325 Prüfungen bestanden | Perl 5.38; **Attrappen** für die Gateway-Module, echter TLS-Testserver |
 | Lint, Format, Typen (Backend und Frontend) | ohne Befund | ruff, mypy, ESLint, TypeScript |
 | Abgleich Modell und Migration | keine Abweichung | Alembic |
 | Migration 0004 → 0005 mit fiktiven Altdaten, zurück und erneut | bestanden | Status, Regeln, Rollen und Protokoll bleiben erhalten; PostgreSQL 16 |
 | Vitest | 65 bestanden | einschließlich Kontrast aller Farbpaare und Hilfeverweise |
-| Playwright | 48 bestanden | Chromium, **simulierte API-Antworten** |
+| Playwright | 49 bestanden | Chromium, **simulierte API-Antworten** |
 | axe | keine Verstöße auf 22 Seiten | hell, dunkel und 360 px; ersetzt keine Prüfung mit Screenreader |
 | Skriptprüfung | ohne Befund | shellcheck |
 
@@ -40,7 +40,9 @@ Zu 0.4.1 geprüft: Das nginx-Beispiel zur Begrenzung von `/api/gateway/` (Instal
 
 ## Rückmeldung aus der ersten Installation
 
-Die Einrichtung des Verzeichnisdienstes wies ein Dienstkonto in der Schreibweise `name@domäne` ab. Der Test gegen das Test-AD hatte nur den Bind-DN verwendet. Behoben mit 0.4.2, alle drei Schreibweisen sind jetzt Teil dieses Tests.
+Die Einrichtung des Verzeichnisdienstes wies ein Dienstkonto in der Schreibweise `name@domäne` ab. Der Test gegen das Test-AD hatte nur den Bind-DN verwendet. Behoben mit 0.4.2, alle drei Schreibweisen sind jetzt Teil dieses Tests. Laut Rückmeldung funktioniert die Anmeldung am echten Active Directory seitdem.
+
+Der Mailserver ist dort nur über Port 25 ohne Verschlüsselung erreichbar. 0.4.3 ergänzt dafür das interne Relay, geprüft gegen einen lokalen SMTP-Server (Simulation).
 
 ## Durchlauf im echten Stack
 
@@ -68,11 +70,11 @@ Im Durchlauf gefundene und behobene Fehler: Nach einem Update konnte das Backend
 
 ## Nicht ausgeführt
 
-- echtes Active Directory, echte Windows-Anmeldung an Domänen-PC oder Terminalserver
+- eigene Prüfung am echten Active Directory (nur Rückmeldung zur Anmeldung), echte Windows-Anmeldung an Domänen-PC oder Terminalserver
 - Update einer bestehenden Installation von 0.2.0 auf 0.3.0 mit den Skripten (nur die Datenbankmigration ist geprüft)
 - Erweiterung auf einem laufenden Proxmox Mail Gateway, einschließlich Neustart der Dienste, Weboberfläche und Cluster
 - Darstellung umgeschriebener E-Mails in Outlook, Webmailer und auf dem Smartphone
-- Update einer bestehenden Installation von 0.3.0 oder 0.4.1 auf 0.4.2
+- Update einer bestehenden Installation von 0.3.0 oder 0.4.2 auf 0.4.3
 - gemeinsame Anmeldung über OpenID Connect (noch nicht entwickelt)
 - OWASP ZAP, Prüfung mit Screenreader
 - Installation als App auf echten Android-, iOS- und Windows-Geräten

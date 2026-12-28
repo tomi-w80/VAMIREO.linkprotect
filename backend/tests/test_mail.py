@@ -140,6 +140,41 @@ def test_configuration_and_test_mail(world, server):
     admin.put("/api/sys/mail", form(server, revision=3, from_address="kein mail"), 400)
 
 
+def test_internal_relay_needs_confirmation_and_never_logs_in(world):
+    admin = world.user("admin.test", "sys_admin")
+    inbox = Inbox()
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        inbox.port = probe.getsockname()[1]
+    inbox.pem = ""
+    controller = Controller(inbox, hostname="127.0.0.1", port=inbox.port)
+    controller.start()
+    try:
+        test = {"recipient": "pruefung@example.org"}
+        relay = {"security": "none", "username": "", "password": ""}
+        answer = admin.post("/api/sys/mail/test", test | {"config": form(inbox, **relay)}, 400)
+        assert "internen Netz" in answer["detail"]
+        relay["confirm_unencrypted"] = True
+        for login in ({"username": "mailer"}, {"password": PASSWORD}):
+            answer = admin.post("/api/sys/mail/test", test | {"config": form(inbox, **relay | login)}, 400)
+            assert "keine Anmeldung" in answer["detail"]
+        # Without TLS on offer, STARTTLS must fail instead of falling back.
+        plain = form(inbox, username="", password="", ca_certificates_pem="")
+        assert "kein STARTTLS" in admin.post("/api/sys/mail/test", test | {"config": plain}, 400)["detail"]
+        assert not inbox.messages
+        admin.post("/api/sys/mail/test", test | {"config": form(inbox, **relay)})
+        assert inbox.messages[0][0] == ["pruefung@example.org"]
+        # Credentials of an earlier encrypted setup are removed.
+        assert admin.put("/api/sys/mail", form(inbox))["has_password"]
+        saved = admin.put("/api/sys/mail", form(inbox, revision=2, **relay | {"password": None}))
+        assert saved["security"] == "none" and not saved["has_password"]
+        world.user("review.test", "reviewer", email="pruefung@example.org")
+        world.anonymous().post("/api/link/review", {"token": world.link()})
+        assert dispatch(world)["sent"] == 1 and len(inbox.messages) == 2
+    finally:
+        controller.stop()
+
+
 def test_queue_delivery_and_preferences(world, server):
     admin = world.user("admin.test", "sys_admin")
     admin.put("/api/sys/mail", form(server))
