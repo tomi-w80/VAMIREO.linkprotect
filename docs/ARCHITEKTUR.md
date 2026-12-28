@@ -1,6 +1,6 @@
 # Architektur
 
-Stand 0.4.0. Grundlage sind VAMIREO.sys (Fassung 1.3) und die Grundausstattung aus VAMIREO.recruiting.
+Stand 0.4.1. Grundlage sind VAMIREO.sys (Fassung 1.3) und die Grundausstattung aus VAMIREO.recruiting.
 
 ## 1. Dienste
 

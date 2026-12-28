@@ -1,6 +1,6 @@
 # Installation und Betrieb
 
-Entwicklungsstand 0.4.0, **nicht für den Produktivbetrieb freigegeben**. Bitte auf einer Testmaschine und mit fiktiven Links verwenden. Die Einrichtung in der Oberfläche beschreibt das [Administrationshandbuch](ADMINISTRATION.md).
+Entwicklungsstand 0.4.1, **nicht für den Produktivbetrieb freigegeben**. Bitte auf einer Testmaschine und mit fiktiven Links verwenden. Die Einrichtung in der Oberfläche beschreibt das [Administrationshandbuch](ADMINISTRATION.md).
 
 ## 1. Voraussetzungen
 
@@ -39,13 +39,24 @@ location / {
     proxy_buffers 4 40k;
     client_max_body_size 2m;
 }
+# Links registriert nur das Mail-Gateway, bei einem Cluster jeder Knoten.
+location /api/gateway/ {
+    allow 192.0.2.10;
+    deny all;
+    proxy_pass http://127.0.0.1:8490;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+}
 large_client_header_buffers 4 40k;
 ```
+
+- Ersetzen Sie `192.0.2.10` durch die Adresse, mit der Ihr Mail-Gateway am Proxy ankommt. Alle anderen erhalten dort die Antwort 403. Die Schnittstelle ist zusätzlich durch den `GATEWAY_KEY` geschützt.
 
 - Steht der Proxy auf einem anderen Server, tragen Sie in `.env` `HTTP_BIND` und in `TRUSTED_PROXY` dessen Adresse ein. Nur von dort wird die Client-Adresse übernommen; sie dient ausschließlich der Begrenzung von Anmeldeversuchen.
 - `Authorization` und `WWW-Authenticate` müssen für die Windows-Anmeldung unverändert durchgereicht werden.
 - Schalten Sie das Protokollieren von Kopfzeilen und Inhalten am Proxy ab. Die Kennung eines Links steht im hinteren Teil der Adresse nach `#` und wird vom Browser nie an einen Server gesendet.
-- `PUBLIC_URL` muss genau der Adresse im Browser entsprechen.
+- `PUBLIC_URL` muss genau der Adresse im Browser entsprechen. Jede Installation legt sie selbst fest. Wählen Sie die Adresse endgültig, denn Links in zugestellten E-Mails zeigen dauerhaft darauf.
+- Das Zertifikat muss genau für diesen Namen gelten. Ein Wildcard-Zertifikat deckt nur eine Ebene ab: `*.example.org` gilt nicht für `linkprotect.it.example.org`.
 
 Danach `https://<Ihre Adresse>/app` öffnen, als `admin` anmelden, Passwort ändern und die Zwei-Faktor-Anmeldung einrichten.
 
@@ -75,7 +86,7 @@ Dann `docker compose up -d` ausführen. Das Backup muss die Keytab lesen können
 
 ```sh
 sh scripts/backup.sh
-sh scripts/restore.sh backups/linkprotect-0.4.0-JJJJMMTTTHHMMSSZ.tar.gpg
+sh scripts/restore.sh backups/linkprotect-0.4.1-JJJJMMTTTHHMMSSZ.tar.gpg
 ```
 
 Beispiel für ein tägliches Backup per Cron, mit Löschung nach 30 Tagen:
@@ -89,7 +100,7 @@ Kopieren Sie die Dateien zusätzlich auf ein anderes System. **Neuer Server:** R
 ## 7. Update
 
 ```sh
-sh scripts/update.sh v0.4.0
+sh scripts/update.sh v0.4.1
 ```
 
 Das Skript sichert zuerst, holt die angegebene Version, baut und migriert. Bei einem Fehler zeigt es die Befehle für den Rückweg.

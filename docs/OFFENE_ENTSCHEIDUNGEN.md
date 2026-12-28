@@ -2,7 +2,7 @@
 
 | Nr. | Frage | Vorschlag oder derzeitiger Stand |
 |---|---|---|
-| LP-OE01 | Unter welcher HTTPS-Adresse läuft die Anwendung? Sie muss vom Mail-Gateway und von allen Geräten erreichbar sein. | `linkprotect.<Domain der Organisation>`; eine spätere Änderung macht zugestellte Links ungültig |
+| LP-OE01 | Unter welcher HTTPS-Adresse läuft die Anwendung? Sie muss vom Mail-Gateway und von allen Geräten erreichbar sein. | **entschieden:** Jede Installation legt ihre Adresse selbst fest (`PUBLIC_URL`), im Repository steht keine. Eine spätere Änderung macht zugestellte Links ungültig |
 | LP-OE02 | Ist Violett `#51416f` die endgültige Navigationsfarbe? | ja; danach in VAMIREO.sys, Abschnitt 16.2 eintragen |
 | LP-OE03 | Wie lange sollen Links und Protokolle bestehen? | Links 7 Tage, Freigaben höchstens 30 Tage, Protokolle 24 Monate; für Urlaubszeiten eher 30 Tage für Links |
 | LP-OE04 | Dürfen Prüfungen ohne Anmeldung angefordert werden? | ja, so umgesetzt; benachrichtigt wird nur, wer angemeldet anfragt |

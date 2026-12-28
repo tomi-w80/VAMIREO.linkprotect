@@ -49,7 +49,7 @@ Neue Konten haben zunächst keine besonderen Rechte. „Meine Anfragen“, Ihre 
 
 Lokale Konten sind vor allem für die Administration gedacht. Bei der ersten Anmeldung
 
-1. ändern Sie das Startpasswort (mindestens 12 Zeichen),
+1. ändern Sie das Startpasswort (mindestens 12 Zeichen, nicht nur der Name der Organisation mit einer Zahl),
 2. richten Sie eine Authenticator-App auf dem Smartphone ein,
 3. bewahren Sie die zehn Wiederherstellungscodes getrennt vom Passwort auf.
 

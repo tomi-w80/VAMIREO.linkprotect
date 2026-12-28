@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1] – 2026-12-28
+
+### Geändert
+- Neue Passwörter lokaler Konten dürfen nicht fast nur aus dem Namen der Organisation oder der Anwendung bestehen. Das gilt für jede Installation mit ihrem eigenen Namen; bestehende Passwörter bleiben gültig.
+
+### Sicherheit
+- Die Installationsanleitung zeigt, wie der HTTPS-Proxy die Registrierung von Links auf das Mail-Gateway begrenzt.
+
 ## [0.4.0] – 2026-12-28
 
 ### Hinzugefügt
