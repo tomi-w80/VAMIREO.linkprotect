@@ -1,4 +1,4 @@
-# Testreport 0.4.5
+# Testreport 0.4.6
 
 28.12.2026. **Entwicklungsstand, keine Produktionsabnahme.** Alle Daten sind fiktiv.
 
@@ -6,14 +6,14 @@
 
 | Prüfung | Ergebnis | Umgebung |
 |---|---|---|
-| Backend, pytest | 114 bestanden | Python 3.12, PostgreSQL 16 lokal |
+| Backend, pytest | 115 bestanden | Python 3.12, PostgreSQL 16 lokal |
 | LDAPS, STARTTLS, Kerberos | 3 bestanden, Dienstkonto als `name@domäne`, `DOMÄNE\name` und Bind-DN | **Simulation:** Samba-Test-AD im Container |
 | Gateway-Erweiterung, Perl | 397 Prüfungen bestanden | Perl 5.38; **Attrappen** für die Gateway-Module, echter TLS-Testserver |
 | Lint, Format, Typen (Backend und Frontend) | ohne Befund | ruff, mypy, ESLint, TypeScript |
 | Abgleich Modell und Migration | keine Abweichung | Alembic |
 | Migration 0004 → 0005 mit fiktiven Altdaten, zurück und erneut | bestanden | Status, Regeln, Rollen und Protokoll bleiben erhalten; PostgreSQL 16 |
 | Vitest | 65 bestanden | einschließlich Kontrast aller Farbpaare und Hilfeverweise |
-| Playwright | 49 bestanden | Chromium, **simulierte API-Antworten** |
+| Playwright | 50 bestanden | Chromium, **simulierte API-Antworten** |
 | axe | keine Verstöße auf 22 Seiten | hell, dunkel und 360 px; ersetzt keine Prüfung mit Screenreader |
 | Skriptprüfung | ohne Befund | shellcheck |
 
@@ -78,7 +78,7 @@ Im Durchlauf gefundene und behobene Fehler: Nach einem Update konnte das Backend
 - Update einer bestehenden Installation von 0.2.0 auf 0.3.0 mit den Skripten (nur die Datenbankmigration ist geprüft)
 - eigene Prüfung auf einem laufenden Proxmox Mail Gateway (nur Rückmeldungen aus dem Pilot); Cluster und Dauerbetrieb dort
 - Darstellung umgeschriebener E-Mails in Outlook und auf dem Smartphone; Webmailer nur nach Bildschirmfotos aus dem Pilot
-- Update einer bestehenden Installation von 0.3.0 oder 0.4.4 auf 0.4.5
+- Update einer bestehenden Installation von 0.3.0 oder 0.4.5 auf 0.4.6
 - gemeinsame Anmeldung über OpenID Connect (noch nicht entwickelt)
 - OWASP ZAP, Prüfung mit Screenreader
 - Installation als App auf echten Android-, iOS- und Windows-Geräten

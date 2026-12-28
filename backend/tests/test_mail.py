@@ -202,6 +202,46 @@ def test_queue_delivery_and_preferences(world, server):
     assert "gesperrt" in admin.get(f"/api/sys/mail/log/{log['items'][0]['id']}/content")["body"]
 
 
+def test_review_mail_to_shared_address(world, server):
+    admin = world.user("admin.test", "sys_admin")
+    admin.put("/api/sys/mail", form(server))
+    reviewer = world.user("review.test", "reviewer", email="pruefung@example.org")
+
+    def configure(**values):
+        current = admin.get("/api/sys/settings")
+        current.pop("public_url")
+        return admin.put("/api/sys/settings", current | values)
+
+    def ask(url):
+        before = len(server.messages)
+        world.anonymous().post("/api/link/review", {"token": world.link(url)})
+        dispatch(world)
+        return sorted(m[0][0] for m in server.messages[before:])
+
+    current = admin.get("/api/sys/settings")
+    current.pop("public_url")
+    for bad in ("", "kein-postfach", "a@example.org, b@example.org", "a@example.org\nBcc: b@example.org"):
+        admin.put("/api/sys/settings", current | {"review_mail_to": "shared", "review_mail_address": bad}, 400)
+    admin.put("/api/sys/settings", current | {"review_mail_to": "alle"}, 422)
+
+    assert ask("https://eins.example.org/") == ["pruefung@example.org"]
+    configure(review_mail_to="shared", review_mail_address=" ticket@example.org ")
+    assert ask("https://zwei.example.org/") == ["ticket@example.org"]
+    content = server.messages[-1][1]
+    assert "zwei.example" not in content
+    configure(review_mail_to="both")
+    assert ask("https://drei.example.org/") == ["pruefung@example.org", "ticket@example.org"]
+    configure(review_mail_address="Pruefung@example.org")  # nobody gets the same mail twice
+    assert ask("https://vier.example.org/") == ["Pruefung@example.org"]
+    # The bell does not depend on the mail setting.
+    assert reviewer.get("/api/me/notifications")["unread"] == 4
+    kinds = {k["kind"]: k["shared"] for k in reviewer.get("/api/me/profile")["mail_kinds"]}
+    assert kinds == {"review_requested": False, "review_decided": False}
+    configure(review_mail_to="shared")
+    kinds = {k["kind"]: k["shared"] for k in reviewer.get("/api/me/profile")["mail_kinds"]}
+    assert kinds == {"review_requested": True, "review_decided": False}
+
+
 def test_retry_then_failed_with_hint_to_admin(world, server):
     admin = world.user("admin.test", "sys_admin")
     admin.put("/api/sys/mail", form(server))

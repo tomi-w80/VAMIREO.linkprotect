@@ -6,7 +6,7 @@ import { useSession } from "../session";
 import { useTheme, type Theme } from "../shell/theme";
 import { Avatar, Check, ErrorBox, Field, Outcome, PageHead, RecoveryCodes, Success, useAction } from "../ui";
 
-type Kind = { kind: string; label: string; mail: boolean };
+type Kind = { kind: string; label: string; mail: boolean; shared: boolean };
 type Profile = User & { mail_kinds: Kind[]; recovery_codes_left: number };
 
 export default function AccountPage() {
@@ -134,8 +134,9 @@ function MailPreferences({ profile }: { profile: Profile }) {
         <Check
           key={k.kind}
           label={k.label}
-          checked={k.mail}
-          disabled={save.isPending || !profile.email}
+          hint={k.shared ? "Geht derzeit nur an die gemeinsame Adresse Ihrer Organisation." : undefined}
+          checked={k.mail && !k.shared}
+          disabled={save.isPending || !profile.email || k.shared}
           onChange={(e) =>
             save.mutate(
               profile.mail_kinds.map((x) => (x.kind === k.kind ? { ...x, mail: e.target.checked } : x)),

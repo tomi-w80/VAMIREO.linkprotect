@@ -96,14 +96,16 @@ export function Sidebar({
           {work.length > 0 && (
             <li>
               <Link to={work[0]!.items[0]!.to} aria-current={area === "work" ? "true" : undefined}>
-                linkprotect
+                <Icon name="linkprotect" size={24} />
+                <span>Link Protect</span>
               </Link>
             </li>
           )}
           {sys.length > 0 && (
             <li>
               <Link to={sys[0]!.items[0]!.to} aria-current={area === "sys" ? "true" : undefined}>
-                sys
+                <Icon name="gear" size={24} />
+                <span>sys</span>
               </Link>
             </li>
           )}

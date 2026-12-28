@@ -79,6 +79,7 @@ Kann eine E-Mail nicht zugestellt werden, folgen weitere Versuche nach 1, 5 und 
 | Löschfrist gelesene Benachrichtigungen | 90 Tage | |
 | Löschfrist Versandprotokoll | 90 Tage | |
 | Löschfrist Protokolle | 24 Monate | gilt für Audit und fachliches Protokoll |
+| E-Mails zu Freigabeanfragen | alle Linkprüfer persönlich | Wahlweise nur an eine gemeinsame Adresse, zum Beispiel ein Ticketsystem, oder an beide. In der Anwendung sehen alle Linkprüfer neue Anfragen weiterhin über die Glocke. Die Entscheidung geht immer an die anfragende Person. |
 | Update-Mitteilungen | an | einmalig je Version an alle aktiven Konten mit E-Mail-Adresse |
 
 Unter „VAMIREO-Anwendungen“ pflegen Sie die Verweise unten in der Navigation. Die Adresse der Anwendung steht nur in der Datei `.env` (`PUBLIC_URL`), weil Sitzungen, Windows-Anmeldung und alle geschützten Links daran gebunden sind.
@@ -105,7 +106,7 @@ Alle Befehle im Installationsverzeichnis ausführen.
 
 ### 6.3 Update
 
-`scripts/update.sh v0.4.5` (mit der gewünschten Version) sichert zuerst, holt dann die Version, baut die Container und aktualisiert die Datenbank. Schlägt etwas fehl, zeigt das Skript die Befehle für den Rückweg.
+`scripts/update.sh v0.4.6` (mit der gewünschten Version) sichert zuerst, holt dann die Version, baut die Container und aktualisiert die Datenbank. Schlägt etwas fehl, zeigt das Skript die Befehle für den Rückweg.
 
 ### 6.4 Notfallzugang
 

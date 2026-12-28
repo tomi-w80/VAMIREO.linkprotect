@@ -26,8 +26,14 @@ def router(deps: Deps) -> APIRouter:
 
     def kinds(ctx: Ctx) -> list[dict]:
         prefs = ctx.user.mail_prefs or {}
+        shared = settings_store.load(ctx.db).review_mail_to == "shared"
         return [
-            {"kind": kind, "label": label, "mail": prefs.get(kind, True)}
+            {
+                "kind": kind,
+                "label": label,
+                "mail": prefs.get(kind, True),
+                "shared": shared and kind == "review_requested",
+            }
             for kind, (label, needed, template) in notify.KINDS.items()
             if template and (needed is None or needed in ctx.permissions)
         ]

@@ -242,6 +242,8 @@ export const API: Record<string, unknown> = {
     mail_log_retention_days: 90,
     audit_retention_months: 24,
     release_mail_enabled: true,
+    review_mail_to: "reviewers",
+    review_mail_address: "",
     helpdesk: "",
     vamireo_apps: [{ name: "VAMIREO.doku", url: "https://doku.example.org/" }],
     revision: 1,
@@ -313,7 +315,14 @@ export async function mockApi(
       return route.fulfill({
         json: {
           ...user,
-          mail_kinds: [{ kind: "review_decided", label: "Entscheidungen über eigene Anfragen", mail: true }],
+          mail_kinds: [
+            {
+              kind: "review_decided",
+              label: "Entscheidungen über eigene Anfragen",
+              mail: true,
+              shared: false,
+            },
+          ],
           recovery_codes_left: 8,
         },
       });

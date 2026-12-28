@@ -141,16 +141,13 @@ def review(db, settings, link: Link, user: User | None = None) -> str:
         audit(db, "review_requested", link.id, user.id if user else None, area="work")
         count(db, "requested")
         if not known:
-            for reviewer in notify.holders(db, "link.decide"):
-                notify.notify(
-                    db,
-                    settings.public_url,
-                    reviewer,
-                    "review_requested",
-                    f"Freigabe angefragt: {link.host}",
-                    "/app/links?status=requested",
-                    related=link.id,
-                )
+            notify.review_requested(
+                db,
+                settings.public_url,
+                f"Freigabe angefragt: {link.host}",
+                "/app/links?status=requested",
+                link.id,
+            )
     db.commit()
     return status(db, link)
 

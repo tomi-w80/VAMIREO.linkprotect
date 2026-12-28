@@ -168,3 +168,21 @@ test("Abgelaufene Sitzung führt zur Anmeldung", async ({ page }) => {
   await page.goto("/app/sys/audit");
   await expect(page.getByRole("heading", { name: "Anmelden" })).toBeVisible();
 });
+
+test("Freigabeanfragen an eine gemeinsame Adresse melden", async ({ page }) => {
+  let sent: Record<string, unknown> = {};
+  await mockApi(page, admin, {
+    "PUT /api/sys/settings": (route: Route) => {
+      sent = route.request().postDataJSON();
+      return route.fulfill({ json: { ...(API["/api/sys/settings"] as object), ...sent, revision: 2 } });
+    },
+  });
+  await page.goto("/app/sys/einstellungen");
+  await expect(page.getByLabel("Gemeinsame E-Mail-Adresse")).toHaveCount(0);
+  await page.getByLabel("Neue Anfragen melden an").selectOption("Nur eine gemeinsame Adresse");
+  await page.getByLabel("Gemeinsame E-Mail-Adresse").fill("ticket@example.org");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Einstellungen speichern" }).click();
+  await expect(page.getByText("Einstellungen gespeichert.")).toBeVisible();
+  expect(sent).toMatchObject({ review_mail_to: "shared", review_mail_address: "ticket@example.org" });
+});

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.6] – 2026-12-28
+
+### Hinzugefügt
+- Sys → Einstellungen: E-Mails zu neuen Freigabeanfragen gehen wahlweise an alle Linkprüfer persönlich, nur an eine gemeinsame Adresse (zum Beispiel ein Ticketsystem) oder an beide. Ohne Änderung bleibt es bei den persönlichen E-Mails.
+
+### Geändert
+- Der Umschalter in der Navigation zeigt Symbol und Schriftzug „Link Protect“ wie in den anderen VAMIREO-Anwendungen.
+
 ## [0.4.5] – 2026-12-28
 
 Dieses Update betrifft die Gateway-Erweiterung: `pmg/install.sh` auf dem Mail Gateway erneut ausführen.

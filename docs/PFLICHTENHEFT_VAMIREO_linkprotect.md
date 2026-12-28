@@ -14,7 +14,7 @@ Stand: 28.12.2026 · Entwurf zur Abstimmung
 | LP-06 | Vertrauliche Ziel-URLs verschlüsseln, Token signieren, begrenzen und widerrufbar halten; keine URL-Parameter in Logs; datensparsame Fristen. | MUSS |
 | LP-07 | Fachbereich mit Übersicht, Links, Regeln, Freigaben, Statistiken; Sys separat nach VAMIREO-Standard. | MUSS |
 | LP-08 | Produktlogo als Vorgabe; Organisationslogo in Sys austauschbar, Wiederrücksetzung auf Produktlogo; auch Warnportal. | MUSS |
-| LP-09 | IT-Benachrichtigung über Anträge und Benutzerbenachrichtigung über Freigaben nach Authentifizierung, über gemeinsamen SMTP-Dienst. | MUSS |
+| LP-09 | IT-Benachrichtigung über Anträge und Benutzerbenachrichtigung über Freigaben nach Authentifizierung, über gemeinsamen SMTP-Dienst. Anträge wahlweise persönlich, an eine gemeinsame Adresse (Ticketsystem) oder an beide. | MUSS |
 | LP-10 | Eigenständige Updates, Setup, PMG-Integration mit Testmodus, Backup, Deinstallation und Rollback; bestehende Defang-Regel beibehalten, bis Test erfolgreich ist. | MUSS |
 | LP-11 | Mitarbeitende und Link-Prüfer fachlich getrennt; AD/Kerberos und lokales Sys mit 2FA; später zentrale SSO-Anbindung. | MUSS |
 | LP-12 | Datenschutz: Löschfristen, keine Speicherung von Mailtext, Absendern oder Empfängern ohne begründeten Bedarf; nachvollziehbare Audit-Ereignisse. | MUSS |

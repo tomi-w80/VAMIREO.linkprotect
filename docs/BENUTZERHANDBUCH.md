@@ -77,7 +77,7 @@ Weitere VAMIREO-Anwendungen Ihrer Organisation finden Sie unten in der Navigatio
 
 - **Profilbild:** PNG, JPEG oder WebP bis 1 MB. Andere angemeldete Personen können es sehen.
 - **Darstellung:** hell, dunkel oder wie das Gerät.
-- **Benachrichtigungen per E-Mail:** je Art ein- oder ausschalten. In der Anwendung erscheinen sie immer.
+- **Benachrichtigungen per E-Mail:** je Art ein- oder ausschalten. In der Anwendung erscheinen sie immer. Neue Freigabeanfragen kann Ihre Organisation stattdessen an eine gemeinsame Adresse senden; die Auswahl ist dann gesperrt.
 - **Passwort und Zwei-Faktor-Anmeldung:** nur bei lokalen Konten. Dort können Sie auch neue Wiederherstellungscodes erzeugen oder auf ein neues Smartphone umstellen.
 
 ## 6. Links prüfen
