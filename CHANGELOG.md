@@ -7,7 +7,11 @@
 - Gateway-Registrierung, signierte Linkreferenzen, verschlüsselte URL-Speicherung, Freigabeanfrage und lokale Pilotverwaltung.
 - Compose-Entwurf, Migrationen, Unit-/API- und Browser-Tests, CI und Perl-Testadapter.
 
+### Behoben
+- CI-Runner auf Ubuntu 24.04 festgelegt; Trivy-Action auf verifizierten Release-Tag korrigiert.
+
 ### Sicherheit
+- Vite und Vitest auf gepatchte Versionen angehoben; npm audit meldet lokal 0 bekannte Schwachstellen.
 - Standardmäßig keine Weiterleitung. Sperren haben Vorrang. Nur HTTPS-Ziele können explizit geöffnet werden.
 - Keine serverseitigen Aufrufe der Zielwebseiten, keine externen Prüfdienste.
 
