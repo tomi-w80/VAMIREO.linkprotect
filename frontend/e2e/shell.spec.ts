@@ -13,7 +13,7 @@ test("Sys-Konto sieht nur Sys, in der vorgegebenen Reihenfolge", async ({ page }
     "System",
     "Info",
   ]);
-  await expect(nav.getByRole("link", { name: "linkprotect" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Link Protect" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Benutzer", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
@@ -44,9 +44,12 @@ test("Schublade auf dem Smartphone, per Tastatur schließbar", async ({ page }) 
   await mockApi(page, reviewer);
   await page.goto("/app/");
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
+  // The start page redirects first; a page change closes the drawer.
+  await expect(page.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
   await expect(nav).toBeHidden();
   await page.getByRole("button", { name: "Navigation öffnen" }).click();
   await expect(nav).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Link Protect" })).toHaveAttribute("aria-current", "true");
   await expect(nav.getByRole("link", { name: "sys", exact: true })).toHaveCount(0);
   await expectAccessible(page);
   await page.keyboard.press("Escape");

@@ -1,6 +1,6 @@
 # Anforderungsmatrix
 
-Stand 28.12.2026, Version 0.4.5. **Kein Abnahmenachweis.** Die Anforderungen stehen ausschließlich in [VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), geprüft gegen Fassung 1.3.
+Stand 28.12.2026, Version 0.4.6. **Kein Abnahmenachweis.** Die Anforderungen stehen ausschließlich in [VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys/blob/main/TECHNISCHE_ANFORDERUNGEN_VAMIREO.md), geprüft gegen Fassung 1.3.
 
 - **Umgesetzt:** vorhanden und durch die genannten automatischen Tests oder den Stack-Durchlauf belegt. Die Abnahme durch den Auftraggeber steht aus.
 - **Teilweise / Offen:** der fehlende Teil ist genannt.
@@ -22,7 +22,7 @@ Umgesetzt: 114, Teilweise: 17, Offen: 13, Entfällt: 13, Entscheidung: 12.
 | LP-06 | Umgesetzt | `test_url_and_signature`, `test_tampering_expiry_and_exact_domain`, `test_request_log_has_no_personal_data` |
 | LP-07 | Umgesetzt | `pages.spec.ts`, `work.spec.ts` |
 | LP-08 | Umgesetzt | `test_logo_validation_fail_closed`, Stack-Durchlauf |
-| LP-09 | Umgesetzt | `test_request_decide_notify`, `test_queue_delivery_and_preferences`; Mailpit (Simulation) |
+| LP-09 | Umgesetzt | `test_request_decide_notify`, `test_queue_delivery_and_preferences`, `test_review_mail_to_shared_address`; Mailpit (Simulation) |
 | LP-10 | Teilweise | Skripte im Stack getestet; Gateway: `install.t` (Installation, Update, Rückweg), Testmodus `linkprotect-check`. Lauf auf dem echten Gateway offen |
 | LP-11 | Teilweise | Trennung umgesetzt; zentrale SSO und Abnahme im echten AD offen |
 | LP-12 | Teilweise | `test_purge_removes_request_with_link`, `test_cleanup_honours_retention`; Fristen nicht freigegeben, Konten noch nicht löschbar |

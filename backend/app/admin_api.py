@@ -226,6 +226,10 @@ def router(deps: Deps) -> APIRouter:
             raise HTTPException(409, "Einstellungen wurden zwischenzeitlich geändert. Bitte neu laden.")
         if body.approval_default_days > body.approval_max_days:
             raise HTTPException(400, "Die Vorgabe für Freigaben darf nicht über der Höchstdauer liegen.")
+        address = accounts.clean_email(body.review_mail_address)
+        if address != body.review_mail_address.strip() or (body.review_mail_to != "reviewers" and not address):
+            raise HTTPException(400, "Bitte eine gültige gemeinsame E-Mail-Adresse für Freigabeanfragen eingeben.")
+        body.review_mail_address = address
         before = settings_store.load(ctx.db).model_dump()
         values = settings_store.SystemSettings.model_validate(body.model_dump(exclude={"revision"}))
         # An application without an address would not be shown anywhere.

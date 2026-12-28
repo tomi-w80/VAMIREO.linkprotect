@@ -1,6 +1,7 @@
 """Operational settings maintained in Sys. Secrets never live here."""
 
 import re
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -33,6 +34,9 @@ class SystemSettings(BaseModel):
     mail_log_retention_days: int = Field(default=90, ge=7, le=730)
     audit_retention_months: int = Field(default=24, ge=3, le=120)
     release_mail_enabled: bool = True
+    # Mails about new review requests: to every reviewer, to one shared address (e.g. a ticket system), or both.
+    review_mail_to: Literal["reviewers", "shared", "both"] = "reviewers"
+    review_mail_address: str = Field(default="", max_length=254)
     helpdesk: str = Field(default="", max_length=200)
     vamireo_apps: list[AppLink] = Field(default_factory=list, max_length=20)
 

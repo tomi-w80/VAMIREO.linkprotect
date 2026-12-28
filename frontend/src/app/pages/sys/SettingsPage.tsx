@@ -17,6 +17,8 @@ type Numbers = {
 };
 type Settings = Numbers & {
   release_mail_enabled: boolean;
+  review_mail_to: "reviewers" | "shared" | "both";
+  review_mail_address: string;
   helpdesk: string;
   vamireo_apps: App[];
   revision: number;
@@ -115,6 +117,41 @@ function Form({ data }: { data: Settings }) {
               ))}
             </section>
           ))}
+          <section className="card form">
+            <h2>E-Mails zu Freigabeanfragen</h2>
+            <Field
+              label="Neue Anfragen melden an"
+              hint="In der Anwendung sehen alle Linkprüfer neue Anfragen immer über die Glocke."
+            >
+              {(ids) => (
+                <select
+                  {...ids}
+                  value={form.review_mail_to}
+                  onChange={(e) =>
+                    setForm({ ...form, review_mail_to: e.target.value as Settings["review_mail_to"] })
+                  }
+                >
+                  <option value="reviewers">Alle Linkprüfer persönlich</option>
+                  <option value="shared">Nur eine gemeinsame Adresse</option>
+                  <option value="both">Gemeinsame Adresse und alle Linkprüfer</option>
+                </select>
+              )}
+            </Field>
+            {form.review_mail_to !== "reviewers" && (
+              <Field label="Gemeinsame E-Mail-Adresse" hint="Zum Beispiel die Adresse Ihres Ticketsystems.">
+                {(ids) => (
+                  <input
+                    {...ids}
+                    type="email"
+                    required
+                    maxLength={254}
+                    value={form.review_mail_address}
+                    onChange={(e) => setForm({ ...form, review_mail_address: e.target.value })}
+                  />
+                )}
+              </Field>
+            )}
+          </section>
           <section className="card form">
             <h2>Allgemein</h2>
             <Field label="Adresse der Anwendung" hint="Wird auf dem Server in der Datei .env festgelegt.">
