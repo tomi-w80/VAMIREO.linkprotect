@@ -53,14 +53,3 @@ def verify_token(token: str, key: bytes) -> str | None:
         return None
     link_id = match.group(1)
     return link_id if hmac.compare_digest(token_for(link_id, key), token) else None
-
-
-def decision(host: str, scheme: str, state: str, rule: str | None) -> str:
-    if state == "denied" or rule == "deny":
-        return "blocked"
-    # HTTP never released: no encrypted target transport.
-    if scheme != "https":
-        return "blocked"
-    if state == "approved" or rule == "allow":
-        return "approved"
-    return "requested" if state == "requested" else "review"

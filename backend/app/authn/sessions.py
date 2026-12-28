@@ -8,6 +8,7 @@ from datetime import UTC, timedelta
 from fastapi import HTTPException, Request, Response
 from sqlalchemy import delete
 
+from app import settings_store
 from app.models import User, UserSession, now
 
 COOKIE = "__Host-vamireo-linkprotect"
@@ -29,6 +30,9 @@ def create(db, user: User, stage: str, directory_revision=None, kerberos_revisio
     token = secrets.token_urlsafe(32)
     current = now()
     active = stage == "active"
+    limits = settings_store.load(db)
+    if active:
+        user.last_login_at = current
     sess = UserSession(
         token_hash=digest(token),
         user_id=user.id,
@@ -36,8 +40,8 @@ def create(db, user: User, stage: str, directory_revision=None, kerberos_revisio
         directory_revision=directory_revision,
         kerberos_revision=kerberos_revision,
         directory_checked_at=current if directory_revision is not None else None,
-        idle_until=current + timedelta(minutes=30 if active else 10),
-        absolute_until=current + timedelta(hours=10) if active else current + timedelta(minutes=10),
+        idle_until=current + timedelta(minutes=limits.session_idle_minutes if active else 10),
+        absolute_until=current + (timedelta(hours=limits.session_absolute_hours) if active else timedelta(minutes=10)),
     )
     db.add(sess)
     return token, sess
@@ -98,16 +102,10 @@ def load(
         from .ldap_accounts import verify_session
 
         verify_session(db, user, sess, encryption_key)
-    if (
-        touch
-        and sess.stage == "active"
-        and aware(sess.idle_until) < min(now() + timedelta(minutes=29), aware(sess.absolute_until))
-    ):
-        # update only while authenticated; no preauth extension
-        sess.idle_until = min(now() + timedelta(minutes=30), aware(sess.absolute_until))
+    if touch and sess.stage == "active":
+        # Only authenticated sessions are extended; written at most once a minute.
+        idle = timedelta(minutes=settings_store.load(db).session_idle_minutes)
+        limit = min(now() + idle, aware(sess.absolute_until))
+        if abs(aware(sess.idle_until) - limit) > timedelta(minutes=1):
+            sess.idle_until = limit
     return token, user, sess
-
-
-def require(user: User, role: str):
-    if user.role != role or (role == "sys_admin" and user.source != "local"):
-        raise HTTPException(403, "Keine Berechtigung.")

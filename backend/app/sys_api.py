@@ -1,24 +1,24 @@
-"""Authenticated administration and separate reviewer endpoints."""
+"""Sign-in, sessions and the Sys pages for organization, accounts and directory."""
 
 import base64
 import hashlib
-from typing import Literal
+import secrets
 
-from cryptography.fernet import Fernet
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import Response as BinaryResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
-from starlette.concurrency import run_in_threadpool
+from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from app import service
+from app import authz, settings_store
 from app.authn import accounts, kerberos, ldap_accounts, ldap_config, mfa, sessions, throttle
 from app.authn.directory import AuthRejected
 from app.authn.ldap_config import LdapForm
 from app.authn.passwords import hash_password, policy_violations, verify_password
 from app.branding import MAX_LOGO, MalwareFound, ScanUnavailable, clean_image, scan
-from app.models import Audit, Link, Organization, User, UserSession, now
+from app.deps import SIGNED_IN, Ctx, Deps, body_reader
+from app.mail import release_notes
+from app.models import KerberosConfig, Organization, Role, User, UserSession
 
 
 class Login(BaseModel):
@@ -39,11 +39,15 @@ class CreateUser(BaseModel):
     username: str = Field(min_length=3, max_length=64)
     display_name: str = Field(min_length=1, max_length=128)
     password: str = Field(min_length=12, max_length=256)
+    email: str = Field(default="", max_length=254)
 
 
 class ChangeUser(BaseModel):
-    role: Literal["none", "sys_admin", "reviewer"]
+    role: str = Field(min_length=1, max_length=48)
     active: bool
+    # Only for local accounts; directory accounts take both from the AD.
+    display_name: str | None = Field(default=None, min_length=1, max_length=128)
+    email: str | None = Field(default=None, max_length=254)
 
 
 class OrgForm(BaseModel):
@@ -64,27 +68,30 @@ class ConvertAccount(BaseModel):
     confirm_username: str = Field(min_length=1, max_length=64)
 
 
-class LinkDecision(BaseModel):
-    decision: Literal["approve", "deny"]
+def checked_image(data: bytes, what: str) -> bytes:
+    """Virus scan first, then re-encoding. Nothing is stored unless both succeed."""
+    try:
+        scan(data)
+        return clean_image(data)
+    except MalwareFound:
+        raise HTTPException(400, "Datei wurde als schädlich erkannt.") from None
+    except ScanUnavailable:
+        raise HTTPException(503, f"Virenprüfung nicht verfügbar. {what} wurde nicht geändert.") from None
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
 
 
 STAGES = ("password_change", "mfa_setup", "mfa_verify", "active")
 
 
-def router(settings, factory, version):
+def router(deps: Deps) -> APIRouter:
     api = APIRouter()
+    settings, factory = deps.settings, deps.factory
     key = settings.signing_key
+    origin, rate, guard = deps.origin, deps.rate, deps.guard
 
-    def origin(request):
-        if request.headers.get("Origin") != settings.public_url:
-            raise HTTPException(403, "Ungültige Herkunft der Anfrage.")
-
-    def rate(db, request, username, scope):
-        # Behind nginx all connections currently share proxy IP. Per-account bucket is independent.
-        throttle.attempt(db, key, scope + "-source", request.client.host if request.client else "unknown", 60)
-        throttle.attempt(db, key, scope + "-account", username.lower(), 8)
-
-    def state(token, user, sess):
+    def state(db, token, user, sess):
+        role = db.get(Role, user.role)
         return {
             "stage": sess.stage,
             "user": accounts.public(user),
@@ -94,12 +101,11 @@ def router(settings, factory, version):
             else "ldap"
             if user.source == "ad"
             else "local",
-            "permissions": accounts.ROLES.get(user.role, accounts.ROLES["none"])["permissions"]
-            if sess.stage == "active"
-            else [],
+            "role_name": role.name if role else "",
+            "permissions": sorted(authz.permissions(db, user)) if sess.stage == "active" else [],
         }
 
-    def protect(db, request, role=None, mutation=False, stages=("active",), lock=False, touch=True):
+    def protect(db, request, mutation=False, stages=("active",), lock=False, touch=True):
         if mutation:
             origin(request)
         token, user, sess = sessions.load(
@@ -112,8 +118,6 @@ def router(settings, factory, version):
             encryption_key=settings.encryption_key,
             touch=touch,
         )
-        if role:
-            sessions.require(user, role)
         return token, user, sess
 
     def rotate(db, response, user, sess, stage):
@@ -121,7 +125,7 @@ def router(settings, factory, version):
         token, new = sessions.create(db, user, stage)
         db.flush()
         sessions.set_cookie(response, token)
-        return state(token, user, new)
+        return state(db, token, user, new)
 
     @api.post("/api/auth/login")
     def login(body: Login, request: Request, response: Response):
@@ -150,7 +154,7 @@ def router(settings, factory, version):
             else:
                 cfg = ldap_config.get_config(db)
                 revision = cfg.revision
-                if not cfg.enabled or (user and (not user.active or user.role == "sys_admin" or user.source != "ad")):
+                if not cfg.enabled or (user and (not user.active or authz.is_sys(db, user) or user.source != "ad")):
                     verify_password(None, body.password)
                     accounts.audit(db, "ldap_login_failed", user.id if user else "unknown")
                     db.commit()
@@ -194,7 +198,7 @@ def router(settings, factory, version):
             accounts.audit(db, "ldap_login_success" if user.source == "ad" else "password_verified", user.id, user.id)
             db.commit()
             sessions.set_cookie(response, token)
-            return state(token, user, sess)
+            return state(db, token, user, sess)
 
     @api.get("/api/auth/windows/status")
     def windows_status():
@@ -221,8 +225,9 @@ def router(settings, factory, version):
                 db,
                 key,
                 "windows-token" if auth else "windows-challenge",
-                request.client.host if request.client else "unknown",
-                120,
+                deps.client(request),
+                # A terminal server signs in many people from one address; the account limit still applies.
+                600,
             )
             if not auth:
                 raise HTTPException(401, "Windows-Anmeldung erforderlich.", headers={"WWW-Authenticate": "Negotiate"})
@@ -242,7 +247,7 @@ def router(settings, factory, version):
                 fail()
             throttle.attempt(db, key, "windows-account", username, 8)
             existing = db.scalar(select(User).where(User.username == username).with_for_update())
-            if existing and (existing.source != "ad" or not existing.active or existing.role == "sys_admin"):
+            if existing and (existing.source != "ad" or not existing.active or authz.is_sys(db, existing)):
                 fail(existing.id)
             try:
                 directory_user, status, member = ldap_config.directory(ldap, settings.encryption_key).lookup(username)
@@ -278,14 +283,14 @@ def router(settings, factory, version):
             if output:
                 response.headers["WWW-Authenticate"] = "Negotiate " + base64.b64encode(output).decode("ascii")
             sessions.set_cookie(response, token)
-            return state(token, user, sess)
+            return state(db, token, user, sess)
 
     @api.get("/api/auth/session")
     def get_session(request: Request, check: bool = False):
         with factory() as db:
             token, user, sess = protect(db, request, stages=STAGES, touch=not check)
             db.commit()
-            return state(token, user, sess)
+            return state(db, token, user, sess)
 
     @api.post("/api/auth/password")
     def change_password(body: PasswordChange, request: Request, response: Response):
@@ -314,7 +319,7 @@ def router(settings, factory, version):
             accounts.audit(db, "password_changed", user.id, user.id)
             db.commit()
             sessions.set_cookie(response, token)
-            return state(token, user, new)
+            return state(db, token, user, new)
 
     @api.post("/api/auth/mfa/setup")
     def setup_mfa(request: Request):
@@ -419,178 +424,197 @@ def router(settings, factory, version):
             return BinaryResponse(o.logo, media_type="image/png")
 
     @api.get("/api/sys/organization")
-    def read_org(request: Request):
-        with factory() as db:
-            protect(db, request, role="sys_admin")
-            o = org(db)
-            result = {k: getattr(o, k) for k in OrgForm.model_fields}
-            db.commit()
-            return {**result, "has_logo": bool(o.logo)}
+    def read_org(ctx: Ctx = Depends(guard("sys.organization.read"))):
+        o = org(ctx.db)
+        result = {k: getattr(o, k) for k in OrgForm.model_fields} | {"has_logo": bool(o.logo)}
+        ctx.db.commit()
+        return result
 
     @api.put("/api/sys/organization")
-    def write_org(body: OrgForm, request: Request):
-        with factory() as db:
-            _, user, _ = protect(db, request, role="sys_admin", mutation=True)
-            o = org(db, True)
-            if body.website and not body.website.startswith("https://"):
-                raise HTTPException(400, "Website muss mit https:// beginnen.")
-            for k, v in body.model_dump().items():
-                setattr(o, k, v.strip())
-            accounts.audit(db, "organization_updated", "organization", user.id)
-            db.commit()
-            return {"ok": True}
+    def write_org(body: OrgForm, ctx: Ctx = Depends(guard("sys.organization.write"))):
+        o = org(ctx.db, True)
+        after = {k: v.strip() for k, v in body.model_dump().items()}
+        if after["website"] and not after["website"].startswith("https://"):
+            raise HTTPException(400, "Website muss mit https:// beginnen.")
+        before = {k: getattr(o, k) for k in after}
+        for k, v in after.items():
+            setattr(o, k, v)
+        accounts.audit(ctx.db, "organization_updated", "organization", ctx.user.id, accounts.changes(before, after))
+        ctx.db.commit()
+        return {"ok": True}
 
     @api.put("/api/sys/organization/logo")
-    async def upload_logo(request: Request):
-        with factory() as db:
-            protect(db, request, role="sys_admin", mutation=True)
-        data = bytearray()
-        async for part in request.stream():
-            if len(data) + len(part) > MAX_LOGO:
-                raise HTTPException(413, "Das Logo darf höchstens 1 MB groß sein.")
-            data.extend(part)
-        try:
-            await run_in_threadpool(scan, bytes(data))
-            logo = await run_in_threadpool(clean_image, bytes(data))
-        except MalwareFound:
-            raise HTTPException(400, "Datei wurde als schädlich erkannt.") from None
-        except ScanUnavailable:
-            raise HTTPException(503, "Virenprüfung nicht verfügbar. Logo wurde nicht geändert.") from None
-        except ValueError as exc:
-            raise HTTPException(400, str(exc)) from None
-        with factory() as db:
-            _, user, _ = protect(db, request, role="sys_admin", mutation=True)
-            o = org(db, True)
-            o.logo = logo
-            accounts.audit(db, "logo_changed", "organization", user.id)
-            db.commit()
+    def upload_logo(
+        ctx: Ctx = Depends(guard("sys.organization.write")),
+        data: bytes = Depends(body_reader(MAX_LOGO, "Das Logo darf höchstens 1 MB groß sein.")),
+    ):
+        org(ctx.db, True).logo = checked_image(data, "Logo")
+        accounts.audit(ctx.db, "logo_changed", "organization", ctx.user.id)
+        ctx.db.commit()
         return {"ok": True}
 
     @api.delete("/api/sys/organization/logo")
-    def delete_logo(request: Request):
-        with factory() as db:
-            _, user, _ = protect(db, request, role="sys_admin", mutation=True)
-            org(db, True).logo = None
-            accounts.audit(db, "logo_reset", "organization", user.id)
-            db.commit()
+    def delete_logo(ctx: Ctx = Depends(guard("sys.organization.write"))):
+        org(ctx.db, True).logo = None
+        accounts.audit(ctx.db, "logo_reset", "organization", ctx.user.id)
+        ctx.db.commit()
         return {"ok": True}
 
     @api.get("/api/sys/users")
-    def users(request: Request):
-        with factory() as db:
-            protect(db, request, role="sys_admin")
-            result = [accounts.public(u) for u in db.scalars(select(User).order_by(User.username).limit(500))]
-            db.commit()
-            return result
+    def users(ctx: Ctx = Depends(guard("sys.users.read"))):
+        names = {r.id: r.name for r in ctx.db.scalars(select(Role))}
+        rows = ctx.db.scalars(select(User).order_by(User.username).limit(2000))
+        return [accounts.public(u) | {"role_name": names.get(u.role, "")} for u in rows]
 
     @api.post("/api/sys/users", status_code=201)
-    def create_user(body: CreateUser, request: Request):
-        with factory() as db:
-            _, actor, _ = protect(db, request, role="sys_admin", mutation=True)
-            try:
-                user = accounts.new_user(body.username, body.display_name, body.password)
-                db.add(user)
-                accounts.audit(db, "user_created", user.id, actor.id)
-                db.commit()
-            except ValueError as exc:
-                raise HTTPException(400, str(exc)) from None
-            except IntegrityError:
-                raise HTTPException(409, "Benutzername bereits vergeben.") from None
-            return accounts.public(user)
+    def create_user(body: CreateUser, ctx: Ctx = Depends(guard("sys.users.write"))):
+        try:
+            if body.email.strip() and not accounts.clean_email(body.email):
+                raise ValueError("Ungültige E-Mail-Adresse.")
+            user = accounts.new_user(body.username, body.display_name, body.password, email=body.email)
+            ctx.db.add(user)
+            accounts.audit(ctx.db, "user_created", user.id, ctx.user.id, {"benutzername": user.username})
+            ctx.db.commit()
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+        except IntegrityError:
+            raise HTTPException(409, "Benutzername bereits vergeben.") from None
+        return accounts.public(user)
+
+    def other_user(ctx: Ctx, user_id: str) -> User:
+        """Locks an account the actor may change: never the own one, never one with more Sys rights."""
+        if user_id == ctx.user.id:
+            raise HTTPException(403, "Das eigene Konto kann hier nicht geändert werden.")
+        user = ctx.db.get(User, user_id, with_for_update=True)
+        if not user:
+            raise HTTPException(404, "Benutzer nicht vorhanden.")
+        if not authz.covers(ctx.permissions, ctx.db.get(Role, user.role)):
+            raise HTTPException(403, "Dieses Konto hat Sys-Rechte, die Ihnen fehlen.")
+        return user
 
     @api.put("/api/sys/users/{user_id}")
-    def change_user(user_id: str, body: ChangeUser, request: Request):
-        with factory() as db:
-            _, actor, _ = protect(db, request, role="sys_admin", mutation=True)
-            if user_id == actor.id:
-                raise HTTPException(403, "Eigene Rechte und Sperrstatus können nicht geändert werden.")
-            user = db.get(User, user_id, with_for_update=True)
-            if not user:
-                raise HTTPException(404, "Benutzer nicht vorhanden.")
-            if user.source != "local" and body.role == "sys_admin":
-                raise HTTPException(400, "Sys-Rechte nur für lokale Konten.")
-            user.role = body.role
-            user.active = body.active
+    def change_user(user_id: str, body: ChangeUser, ctx: Ctx = Depends(guard("sys.users.write"))):
+        db = ctx.db
+        user = other_user(ctx, user_id)
+        role = db.get(Role, body.role)
+        if not role:
+            raise HTTPException(400, "Rolle nicht vorhanden.")
+        if role.area == authz.SYS and user.source != "local":
+            raise HTTPException(400, "Sys-Rechte nur für lokale Konten.")
+        if not authz.covers(ctx.permissions, role):
+            raise HTTPException(403, "Sie können keine Sys-Rechte vergeben, die Ihnen selbst fehlen.")
+        after: dict = {"role": body.role, "active": body.active}
+        if user.source == "local":
+            if body.display_name is not None and body.display_name.strip():
+                after["display_name"] = body.display_name.strip()
+            if body.email is not None:
+                if body.email.strip() and not accounts.clean_email(body.email):
+                    raise HTTPException(400, "Ungültige E-Mail-Adresse.")
+                after["email"] = body.email.strip()
+        before = {k: getattr(user, k) for k in after}
+        for k, v in after.items():
+            setattr(user, k, v)
+        if before["role"] != user.role or before["active"] != user.active:
             sessions.revoke_all(db, user.id)
-            accounts.audit(db, "user_access_changed", user.id, actor.id)
-            db.commit()
-            return accounts.public(user)
+        details = accounts.changes(before, after, hidden=("display_name", "email"))
+        accounts.audit(db, "user_access_changed", user.id, ctx.user.id, details)
+        db.commit()
+        return accounts.public(user)
+
+    @api.post("/api/sys/users/{user_id}/reset-password")
+    def reset_password(user_id: str, ctx: Ctx = Depends(guard("sys.users.write"))):
+        user = other_user(ctx, user_id)
+        if user.source != "local":
+            raise HTTPException(400, "AD-Passwörter werden ausschließlich im AD verwaltet.")
+        password = secrets.token_urlsafe(18)
+        user.password_hash = hash_password(password)
+        user.password_change_required = True
+        sessions.revoke_all(ctx.db, user.id)
+        accounts.audit(ctx.db, "password_reset", user.id, ctx.user.id)
+        ctx.db.commit()
+        # Shown exactly once to the administrator; the person has to change it at the next sign-in.
+        return {"password": password}
+
+    @api.post("/api/sys/users/{user_id}/reset-mfa")
+    def reset_mfa(user_id: str, ctx: Ctx = Depends(guard("sys.users.write"))):
+        user = other_user(ctx, user_id)
+        if user.source != "local":
+            raise HTTPException(400, "Nur lokale Konten haben eine Zwei-Faktor-Anmeldung.")
+        user.mfa_secret, user.mfa_step, user.recovery_hashes = None, None, []
+        sessions.revoke_all(ctx.db, user.id)
+        accounts.audit(ctx.db, "mfa_reset", user.id, ctx.user.id)
+        ctx.db.commit()
+        return accounts.public(user)
 
     @api.get("/api/sys/ldap")
-    def ldap_read(request: Request):
-        with factory() as db:
-            protect(db, request, role="sys_admin")
-            result = ldap_config.public(ldap_config.get_config(db))
-            db.commit()
-            return result
+    def ldap_read(ctx: Ctx = Depends(guard("sys.ldap.read"))):
+        return ldap_config.public(ldap_config.get_config(ctx.db))
 
     @api.put("/api/sys/ldap")
-    def ldap_write(body: LdapForm, request: Request):
-        with factory() as db:
-            _, actor, _ = protect(db, request, role="sys_admin", mutation=True)
-            old = ldap_config.get_config(db, True)
-            if old.revision != body.revision:
-                raise HTTPException(409, "Konfiguration wurde zwischenzeitlich geändert. Bitte neu laden.")
-            try:
-                new = ldap_config.candidate(body, old, settings.encryption_key)
-            except ValueError as exc:
-                raise HTTPException(400, str(exc)) from None
-            new.revision = old.revision + 1
-            db.merge(new)
-            accounts.audit(db, "ldap_config_updated", "ldap", actor.id)
-            db.commit()
-            return ldap_config.public(new)
+    def ldap_write(body: LdapForm, ctx: Ctx = Depends(guard("sys.ldap.write"))):
+        db = ctx.db
+        old = ldap_config.get_config(db, True)
+        if old.revision != body.revision:
+            raise HTTPException(409, "Konfiguration wurde zwischenzeitlich geändert. Bitte neu laden.")
+        before = ldap_config.public(old)
+        try:
+            new = ldap_config.candidate(body, old, settings.encryption_key)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+        new.revision = old.revision + 1
+        details = accounts.changes(before, ldap_config.public(new), hidden=("ca_certificates_pem",))
+        if body.bind_password is not None:
+            details["bind_password"] = "geändert"  # noqa: S105 - marker, not a value
+        db.merge(new)
+        accounts.audit(db, "ldap_config_updated", "ldap", ctx.user.id, details)
+        db.commit()
+        return ldap_config.public(new)
 
     @api.get("/api/sys/kerberos")
-    def windows_read(request: Request):
-        with factory() as db:
-            protect(db, request, role="sys_admin")
-            result = kerberos.inspect(kerberos.config(db), settings.public_url, ldap_config.get_config(db))
-            db.commit()
-            return result
+    def windows_read(ctx: Ctx = Depends(guard("sys.kerberos.read"))):
+        return kerberos.inspect(kerberos.config(ctx.db), settings.public_url, ldap_config.get_config(ctx.db))
 
     @api.put("/api/sys/kerberos")
-    def windows_write(body: kerberos.KerberosForm, request: Request):
-        with factory() as db:
-            _, actor, _ = protect(db, request, role="sys_admin", mutation=True)
-            old = kerberos.config(db, True)
-            if old.revision != body.revision:
-                raise HTTPException(409, "Konfiguration wurde zwischenzeitlich geändert. Bitte neu laden.")
-            realm = body.realm.strip().upper()
-            if realm and not kerberos.fqdn(realm):
-                raise HTTPException(400, "Gültigen, vollqualifizierten Kerberos-Realm eingeben.")
-            from app.models import KerberosConfig
-
-            new = KerberosConfig(
-                id=1, enabled=body.enabled, realm=realm, auto_login=body.auto_login, revision=old.revision + 1
-            )
-            info = kerberos.inspect(new, settings.public_url, ldap_config.get_config(db))
-            if body.enabled and info["problems"]:
-                raise HTTPException(400, " ".join(info["problems"]))
-            db.merge(new)
-            accounts.audit(db, "windows_config_updated", "kerberos", actor.id)
-            db.commit()
-            return info
+    def windows_write(body: kerberos.KerberosForm, ctx: Ctx = Depends(guard("sys.kerberos.write"))):
+        db = ctx.db
+        old = kerberos.config(db, True)
+        if old.revision != body.revision:
+            raise HTTPException(409, "Konfiguration wurde zwischenzeitlich geändert. Bitte neu laden.")
+        realm = body.realm.strip().upper()
+        if realm and not kerberos.fqdn(realm):
+            raise HTTPException(400, "Gültigen, vollqualifizierten Kerberos-Realm eingeben.")
+        fields = ("enabled", "realm", "auto_login")
+        before = {k: getattr(old, k) for k in fields}
+        new = KerberosConfig(
+            id=1, enabled=body.enabled, realm=realm, auto_login=body.auto_login, revision=old.revision + 1
+        )
+        info = kerberos.inspect(new, settings.public_url, ldap_config.get_config(db))
+        if body.enabled and info["problems"]:
+            raise HTTPException(400, " ".join(info["problems"]))
+        details = accounts.changes(before, {k: getattr(new, k) for k in fields})
+        db.merge(new)
+        accounts.audit(db, "windows_config_updated", "kerberos", ctx.user.id, details)
+        db.commit()
+        return info
 
     @api.post("/api/sys/ldap/test")
-    def ldap_test(body: LdapForm, request: Request):
-        with factory() as db:
-            _, actor, _ = protect(db, request, role="sys_admin", mutation=True)
-            try:
-                new = ldap_config.candidate(
-                    body, ldap_config.get_config(db), settings.encryption_key, require_complete=True
-                )
-            except ValueError as exc:
-                raise HTTPException(400, str(exc)) from None
-            try:
-                result = ldap_config.directory(new, settings.encryption_key, require_enabled=False).test_connection()
-            except Exception as exc:
-                accounts.audit(db, "ldap_test_failed", "ldap", actor.id)
-                db.commit()
-                raise HTTPException(400, ldap_config.error_message(exc)) from None
-            accounts.audit(db, "ldap_test_success", "ldap", actor.id)
+    def ldap_test(body: LdapForm, ctx: Ctx = Depends(guard("sys.ldap.write"))):
+        db = ctx.db
+        try:
+            new = ldap_config.candidate(
+                body, ldap_config.get_config(db), settings.encryption_key, require_complete=True
+            )
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+        try:
+            result = ldap_config.directory(new, settings.encryption_key, require_enabled=False).test_connection()
+        except Exception as exc:
+            accounts.audit(db, "ldap_test_failed", "ldap", ctx.user.id)
             db.commit()
-            return result
+            raise HTTPException(400, ldap_config.error_message(exc)) from None
+        accounts.audit(db, "ldap_test_success", "ldap", ctx.user.id)
+        db.commit()
+        return result
 
     def lookup_ad(db, username):
         cfg = ldap_config.get_config(db)
@@ -611,174 +635,71 @@ def router(settings, factory, version):
         return directory_user
 
     @api.post("/api/sys/ldap/import", status_code=201)
-    def import_ad(body: DirectorySelection, request: Request):
-        with factory() as db:
-            _, actor, _ = protect(db, request, role="sys_admin", mutation=True)
-            directory_user = lookup_ad(db, body.username)
-            try:
-                user, created = ldap_accounts.get_or_create(db, directory_user)
-                if not created:
-                    raise HTTPException(409, "AD-Konto bereits vorhanden.")
-                if body.copy_from:
-                    template = db.get(User, body.copy_from)
-                    if not template or template.role not in ("reviewer", "none"):
-                        raise HTTPException(400, "Nur fachliche Rollen können kopiert werden.")
-                    user.role = template.role
-                accounts.audit(db, "ad_user_imported", user.id, actor.id)
-                if body.copy_from:
-                    accounts.audit(db, "user_access_changed", user.id, actor.id)
-                db.commit()
-            except IntegrityError:
-                db.rollback()
-                raise HTTPException(409, "Kontoname oder AD-Kennung bereits vergeben.") from None
-            return accounts.public(user)
+    def import_ad(body: DirectorySelection, ctx: Ctx = Depends(guard("sys.users.write"))):
+        db = ctx.db
+        directory_user = lookup_ad(db, body.username)
+        try:
+            user, created = ldap_accounts.get_or_create(db, directory_user)
+            if not created:
+                raise HTTPException(409, "AD-Konto bereits vorhanden.")
+            if body.copy_from:
+                template = db.get(User, body.copy_from)
+                if not template or authz.is_sys(db, template):
+                    raise HTTPException(400, "Nur fachliche Rollen können kopiert werden.")
+                user.role = template.role
+            accounts.audit(db, "ad_user_imported", user.id, ctx.user.id, {"rolle": user.role})
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(409, "Kontoname oder AD-Kennung bereits vergeben.") from None
+        return accounts.public(user)
 
     @api.post("/api/sys/users/{user_id}/convert-ad")
-    def convert_ad(user_id: str, body: ConvertAccount, request: Request):
-        with factory() as db:
-            _, actor, _ = protect(db, request, role="sys_admin", mutation=True)
-            user = db.get(User, user_id, with_for_update=True)
-            if not user:
-                raise HTTPException(404, "Benutzer nicht vorhanden.")
-            if user.id == actor.id or user.source != "local" or user.role == "sys_admin":
-                raise HTTPException(403, "Sys-Administratoren und AD-Konten können nicht umgestellt werden.")
-            if body.confirm_username != user.username:
-                raise HTTPException(400, "Benutzername zur Bestätigung stimmt nicht überein.")
-            directory_user = lookup_ad(db, user.username)
-            guid, name, display = ldap_accounts.normalized(directory_user)
-            if name != user.username or db.scalar(select(User.id).where(User.directory_id == guid)):
-                raise HTTPException(409, "AD-Konto stimmt nicht eindeutig überein.")
-            user.source = "ad"
-            user.directory_id = guid
-            user.display_name = display
-            user.password_hash = ""
-            user.password_change_required = False
-            user.mfa_secret = None
-            user.mfa_step = None
-            user.recovery_hashes = []
-            user.role = "none"
-            sessions.revoke_all(db, user.id)
-            accounts.audit(db, "ad_user_converted", user.id, actor.id)
-            try:
-                db.commit()
-            except IntegrityError:
-                db.rollback()
-                raise HTTPException(409, "AD-Kennung bereits vergeben.") from None
-            return accounts.public(user)
-
-    @api.get("/api/sys/roles")
-    def roles(request: Request):
-        with factory() as db:
-            protect(db, request, role="sys_admin")
+    def convert_ad(user_id: str, body: ConvertAccount, ctx: Ctx = Depends(guard("sys.users.write"))):
+        db = ctx.db
+        user = db.get(User, user_id, with_for_update=True)
+        if not user:
+            raise HTTPException(404, "Benutzer nicht vorhanden.")
+        if user.id == ctx.user.id or user.source != "local" or authz.is_sys(db, user):
+            raise HTTPException(403, "Sys-Administratoren und AD-Konten können nicht umgestellt werden.")
+        if body.confirm_username != user.username:
+            raise HTTPException(400, "Benutzername zur Bestätigung stimmt nicht überein.")
+        directory_user = lookup_ad(db, user.username)
+        guid, name, display = ldap_accounts.normalized(directory_user)
+        if name != user.username or db.scalar(select(User.id).where(User.directory_id == guid)):
+            raise HTTPException(409, "AD-Konto stimmt nicht eindeutig überein.")
+        user.source = "ad"
+        user.directory_id = guid
+        user.display_name = display
+        user.email = accounts.clean_email(directory_user.email)
+        user.password_hash = ""
+        user.password_change_required = False
+        user.mfa_secret, user.mfa_step, user.recovery_hashes = None, None, []
+        user.role = "none"
+        sessions.revoke_all(db, user.id)
+        accounts.audit(db, "ad_user_converted", user.id, ctx.user.id)
+        try:
             db.commit()
-            return [{"id": k, **v} for k, v in accounts.ROLES.items()]
-
-    @api.get("/api/sys/audit")
-    def audit(request: Request):
-        with factory() as db:
-            protect(db, request, role="sys_admin")
-            # Sys audit only: do not disclose target URLs, domains or link identifiers to Sys admins.
-            events = (
-                "login_failed",
-                "password_verified",
-                "password_changed",
-                "mfa_failed",
-                "mfa_enrolled",
-                "login_success",
-                "logout",
-                "user_created",
-                "user_access_changed",
-                "organization_updated",
-                "logo_changed",
-                "logo_reset",
-                "bootstrap_admin",
-                "ldap_config_updated",
-                "ldap_test_failed",
-                "ldap_test_success",
-                "ldap_unavailable",
-                "ad_user_created",
-                "ad_user_imported",
-                "ad_user_converted",
-                "ad_session_revoked",
-                "ad_session_unverified",
-                "windows_config_updated",
-                "windows_login_success",
-                "windows_login_failed",
-                "windows_session_revoked",
-                "ldap_login_success",
-                "ldap_login_failed",
-                "local_login_success",
-                "local_login_failed",
-            )
-            rows = db.scalars(select(Audit).where(Audit.event.in_(events)).order_by(Audit.id.desc()).limit(200))
-            result = [
-                {
-                    "id": r.id,
-                    "event": r.event,
-                    "subject": r.subject,
-                    "actor": r.actor,
-                    "created_at": sessions.aware(r.created_at).isoformat(),
-                }
-                for r in rows
-            ]
-            db.commit()
-            return result
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(409, "AD-Kennung bereits vergeben.") from None
+        return accounts.public(user)
 
     @api.get("/api/info")
-    def info(request: Request):
-        with factory() as db:
-            protect(db, request)
-            db.commit()
-            return {
-                "name": "VAMIREO.linkprotect",
-                "version": version,
-                "status": "Entwicklungsstand – nicht produktionsbereit",
-                "license": "GPL-3.0-or-later",
-            }
-
-    @api.get("/api/work/links")
-    def links(request: Request):
-        with factory() as db:
-            protect(db, request, role="reviewer")
-            rows = db.scalars(select(Link).where(Link.expires_at > now()).order_by(Link.created_at.desc()).limit(200))
-            result = [
-                {
-                    "id": link.id,
-                    "domain": link.host.replace(".", "[.]"),
-                    "status": service.status(db, link),
-                    "created_at": sessions.aware(link.created_at).isoformat(),
-                    "expires_at": sessions.aware(link.expires_at).isoformat(),
-                }
-                for link in rows
-            ]
-            db.commit()
-            return result
-
-    @api.post("/api/work/links/{link_id}/inspect")
-    def inspect_link(link_id: str, request: Request):
-        with factory() as db:
-            _, user, _ = protect(db, request, role="reviewer", mutation=True)
-            link = db.get(Link, link_id)
-            if not link or sessions.aware(link.expires_at) <= now():
-                raise HTTPException(404, "Link nicht verfügbar.")
-            value = Fernet(settings.encryption_key).decrypt(link.ciphertext).decode()
-            value = value.replace("https://", "hxxps://").replace("http://", "hxxp://").replace(".", "[.]")
-            accounts.audit(db, "link_inspected", link.id, user.id)
-            db.commit()
-            return {"defanged_url": value}
-
-    @api.post("/api/work/links/{link_id}/decision")
-    def decision(link_id: str, body: LinkDecision, request: Request):
-        with factory() as db:
-            _, user, _ = protect(db, request, role="reviewer", mutation=True)
-            link = db.get(Link, link_id, with_for_update=True)
-            if not link or sessions.aware(link.expires_at) <= now():
-                raise HTTPException(404, "Link nicht verfügbar.")
-            if body.decision == "approve" and link.scheme != "https":
-                raise HTTPException(400, "Nur HTTPS-Links sind freigabefähig.")
-            link.state = "approved" if body.decision == "approve" else "denied"
-            accounts.audit(db, "link_" + body.decision, link.id, user.id)
-            db.commit()
-            return {"status": service.status(db, link)}
+    def info(ctx: Ctx = Depends(guard(SIGNED_IN))):
+        try:
+            schema = ctx.db.scalar(text("SELECT version_num FROM alembic_version"))
+        except SQLAlchemyError:
+            ctx.db.rollback()
+            schema = None
+        return {
+            "name": "VAMIREO.linkprotect",
+            "version": deps.version,
+            "released": release_notes.release_date(deps.version),
+            "status": "Entwicklungsstand – nicht produktionsbereit",
+            "license": "GPL-3.0-or-later",
+            "schema": schema,
+            "helpdesk": settings_store.load(ctx.db).helpdesk,
+        }
 
     return api

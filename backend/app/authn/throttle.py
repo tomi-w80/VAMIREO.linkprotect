@@ -27,6 +27,6 @@ def attempt(db, key: bytes, scope: str, name: str, limit: int):
         row.count = 0
     if row.count >= limit:
         db.commit()
-        raise HTTPException(429, "Zu viele Anmeldeversuche. Bitte später erneut versuchen.")
+        raise HTTPException(429, "Zu viele Versuche. Bitte in einigen Minuten erneut versuchen.")
     row.count += 1
     db.commit()

@@ -7,6 +7,7 @@ from datetime import timedelta
 from fastapi import HTTPException
 from sqlalchemy import select
 
+from app import authz
 from app.models import User, now
 from app.security import create_id
 
@@ -32,15 +33,17 @@ def get_or_create(db, directory_user):
     if same_name and (not user or same_name.id != user.id):
         raise HTTPException(409, "Kontoname bereits vergeben. Keine automatische Übernahme.")
     if user:
-        if user.source != "ad" or user.role == "sys_admin" or not user.active:
+        if user.source != "ad" or authz.is_sys(db, user) or not user.active:
             raise HTTPException(403, "Anmeldung nicht möglich.")
         user.username = name
         user.display_name = display
+        user.email = accounts.clean_email(directory_user.email)
         return user, False
     user = User(
         id=create_id(),
         username=name,
         display_name=display,
+        email=accounts.clean_email(directory_user.email),
         source="ad",
         directory_id=guid,
         role="none",
@@ -48,6 +51,7 @@ def get_or_create(db, directory_user):
         password_change_required=False,
         active=True,
         recovery_hashes=[],
+        mail_prefs={},
     )
     db.add(user)
     db.flush()
@@ -57,7 +61,7 @@ def get_or_create(db, directory_user):
 def verify_session(db, user, sess, encryption_key):
     # Every authenticated request observes current config. Changed/disabled config invalidates prior sessions.
     cfg = ldap_config.get_config(db)
-    if not cfg.enabled or sess.directory_revision != cfg.revision or not user.directory_id or user.role == "sys_admin":
+    if not cfg.enabled or sess.directory_revision != cfg.revision or not user.directory_id or authz.is_sys(db, user):
         invalidate(db, user, "ad_session_revoked")
     if sess.directory_checked_at and sessions.aware(sess.directory_checked_at) > now() - timedelta(minutes=15):
         return
@@ -80,6 +84,7 @@ def verify_session(db, user, sess, encryption_key):
         invalidate(db, user, "ad_session_revoked")
     user.username = name
     user.display_name = display
+    user.email = accounts.clean_email(result.user.email)
     sess.directory_checked_at = now()
 
 

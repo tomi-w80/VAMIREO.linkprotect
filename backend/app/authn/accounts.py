@@ -5,25 +5,6 @@ from app.security import create_id
 
 from .passwords import hash_password, policy_violations
 
-ROLES = {
-    "none": {"label": "Keine Rechte", "permissions": []},
-    "sys_admin": {
-        "label": "Systemadministration",
-        "permissions": [
-            "sys.users.read",
-            "sys.users.write",
-            "sys.organization.read",
-            "sys.organization.write",
-            "sys.audit.read",
-            "sys.ldap.read",
-            "sys.ldap.write",
-            "sys.kerberos.read",
-            "sys.kerberos.write",
-        ],
-    },
-    "reviewer": {"label": "Linkprüfung", "permissions": ["link.read", "link.decide"]},
-}
-
 
 def username_normal(value: str) -> str:
     value = value.strip().lower()
@@ -32,7 +13,13 @@ def username_normal(value: str) -> str:
     return value
 
 
-def new_user(name: str, display: str, password: str, role="none"):
+def clean_email(value: str | None) -> str:
+    """Empty or a plain address; anything else is dropped so that it can never reach a mail header."""
+    value = (value or "").strip()
+    return value if len(value) <= 254 and re.fullmatch(r"[^@\s<>,;:\"()\[\]]+@[A-Za-z0-9.-]+", value) else ""
+
+
+def new_user(name: str, display: str, password: str, role="none", email=""):
     name = username_normal(name)
     problems = policy_violations(password, name)
     if problems:
@@ -43,12 +30,14 @@ def new_user(name: str, display: str, password: str, role="none"):
         id=create_id(),
         username=name,
         display_name=display.strip(),
+        email=clean_email(email),
         role=role,
         source="local",
         password_hash=hash_password(password),
         password_change_required=True,
         active=True,
         recovery_hashes=[],
+        mail_prefs={},
     )
 
 
@@ -57,13 +46,26 @@ def public(user: User):
         "id": user.id,
         "username": user.username,
         "display_name": user.display_name,
+        "email": user.email,
         "role": user.role,
         "source": user.source,
         "active": user.active,
         "mfa": bool(user.mfa_secret),
         "password_change_required": user.password_change_required,
+        "avatar_version": user.avatar_version,
+        "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
     }
 
 
-def audit(db, event: str, subject: str, actor: str | None = None):
-    db.add(Audit(event=event, subject=subject, actor=actor))
+def audit(db, event: str, subject: str, actor: str | None = None, details: dict | None = None, area: str = "sys"):
+    """Append-only entry. `details` must never contain secrets, target URLs or, for Sys, link data."""
+    db.add(Audit(event=event, subject=subject, actor=actor, details=details or None, area=area))
+
+
+def changes(before: dict, after: dict, hidden: tuple[str, ...] = ()) -> dict:
+    """Before/after of changed fields; hidden fields only state that they changed."""
+    return {
+        k: "geändert" if k in hidden else {"vorher": before.get(k), "nachher": after[k]}
+        for k in after
+        if before.get(k) != after[k]
+    }

@@ -1,6 +1,6 @@
 import pytest
 
-from app.security import decision, normalize_url, token_for, verify_token
+from app.security import normalize_url, token_for, verify_token
 
 
 @pytest.mark.parametrize(
@@ -35,12 +35,3 @@ def test_url_and_signature():
     assert verify_token(token + "x", b"z" * 32) is None
     assert verify_token(token, b"y" * 32) is None
     assert verify_token("b" + token[1:], b"z" * 32) is None
-
-
-def test_policy_deny_overrides():
-    assert decision("good.org", "https", "approved", "deny") == "blocked"
-    assert decision("good.org", "https", "denied", "allow") == "blocked"
-    assert decision("good.org", "http", "approved", "allow") == "blocked"
-    assert decision("good.org", "https", "new", None) == "review"
-    assert decision("good.org", "https", "requested", None) == "requested"
-    assert decision("good.org", "https", "approved", None) == "approved"

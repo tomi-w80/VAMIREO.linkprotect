@@ -145,7 +145,7 @@ def test_reviewer_and_new_user(env):
         headers={"Authorization": "Bearer " + "c" * 64},
     )
     assert reg.status_code == 201
-    links = c.get("/api/work/links").json()
+    links = c.get("/api/work/links").json()["items"]
     assert len(links) == 1
     assert "secret" not in str(links)
     lid = links[0]["id"]
